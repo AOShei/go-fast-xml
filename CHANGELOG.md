@@ -3,7 +3,7 @@
 ## v0.6.0 (2026-11-29)
 
 - **The text of a block is built by go-fast-core's `blocktext`** (core
-  v0.1.26), as in go-fast-html, go-fast-odf and go-fast-rtf: the generic
+  v0.1.27), as in go-fast-html, go-fast-odf and go-fast-rtf: the generic
   reader, the profile engine and comments. This library's own builder,
   its splitting of long blocks (`SplitAt`, `SplitWord`) and its span
   arithmetic (`cutSpans`, the start of an open inline element moved back
@@ -49,11 +49,12 @@
   was written as the scanner gave it, and a name holding a control
   character made the document fail `Validate`. Found by `FuzzProfile`;
   v0.5.4 and earlier have it. No dev file changes.
-- Core pin v0.1.26 (was v0.1.18). With it the library executes about
-  1 % more instructions over the dev corpus with profiles (132.3–132.4 to
-  133.4–133.7 per byte with spans off; 132.7 to 134.5–134.7 with spans
-  on). Read generically, 117.2–117.3 to 117.6–119.5 per byte, within the
-  spread of the runs.
+- Core pin v0.1.27 (was v0.1.18). With it the library executes about
+  0.7 % more instructions over the dev corpus with profiles (132.2–132.4
+  to 133.2–133.3 per byte with spans off), and about 1 % more with spans
+  on (132.7–132.9 to 133.9–134.3). Read generically, 116.8–117.2 to
+  116.9–118.6 per byte, within the spread of the runs. Core v0.1.27 is
+  v0.1.26 made faster, with the same output.
 
 ## v0.5.4 (2026-11-28)
 
