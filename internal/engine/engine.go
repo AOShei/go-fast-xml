@@ -15,6 +15,7 @@ import (
 	"unicode"
 
 	"github.com/AOShei/go-fast-core"
+	"github.com/AOShei/go-fast-core/blocktext"
 	"github.com/AOShei/go-fast-core/xmlscan"
 	"github.com/AOShei/go-fast-xml/internal/generic"
 	"github.com/AOShei/go-fast-xml/internal/profile"
@@ -97,7 +98,7 @@ type sink struct {
 	gen      uint64
 	kind     sinkKind
 	b        generic.Builder
-	spans    []gofastcore.Span
+	opened   int // spans opened in the block's text, bounded
 	after    []gofastcore.Block
 	marker   string
 	start    int64
@@ -123,7 +124,7 @@ func (s *sink) reset(kind sinkKind, start int64) {
 	s.kind, s.start, s.end, s.pieces, s.pieceAt, s.done, s.restart = kind, start, start, 0, start, false, false
 	s.b.Reset()
 	s.word.OK = false
-	s.spans, s.after, s.marker = s.spans[:0], nil, ""
+	s.opened, s.after, s.marker = 0, nil, ""
 	s.structure, s.sb, s.levels, s.cut, s.href = false, s.sb[:0], s.levels[:0], false, ""
 	s.fresh, s.auto, s.verbatim = false, false, false
 }
@@ -226,12 +227,16 @@ type frame struct {
 	lastChild string
 	lastRef   blockRef
 
-	span      *sink
-	spanGen   uint64 // span.gen when the inline began
-	spanStart int
-	href      string
-	title     string
-	valAttr   string
+	span    *sink
+	spanGen uint64 // span.gen when the inline began
+	// spanH is the span of the inline's style and link in span's text,
+	// open while spanOn; textH, open while textOn, is its text, for what a
+	// link has besides its address.
+	spanH, textH   blocktext.Span
+	spanOn, textOn bool
+	href           string
+	title          string
+	valAttr        string
 	// spaced: the sink of an inline "space" rule, given a space when the
 	// element ends.
 	spaced *sink
@@ -454,8 +459,8 @@ func (e *Engine) getSink(kind sinkKind, start int64) *sink {
 }
 
 func (e *Engine) putSink(s *sink) {
-	e.Controls += s.b.Controls
-	s.b.Controls = 0
+	e.Controls += s.b.Removed
+	s.b.Removed = 0
 	if len(e.free) < 64 {
 		e.free = append(e.free, s)
 	}
@@ -709,7 +714,7 @@ func (e *Engine) inLabel() bool {
 func (e *Engine) labelInline(s *sink) bool {
 	// An ordered list's generated number (auto) gives way to the file's
 	// label: a label first in such an item is its marker.
-	return s.b.Len() > 0 || s.marker != "" && !s.auto || e.label != nil
+	return !s.b.Empty() || s.marker != "" && !s.auto || e.label != nil
 }
 
 // count adds one to name in m, within MaxNamesCounted names.
@@ -944,8 +949,8 @@ func (e *Engine) clean(v string) string {
 		e.ValuesCut++
 	}
 	s := generic.Clean(v, false, &e.scratch)
-	e.Controls += e.scratch.Controls
-	e.scratch.Controls = 0
+	e.Controls += e.scratch.Removed
+	e.scratch.Removed = 0
 	return s
 }
 
@@ -1040,7 +1045,7 @@ func (e *Engine) startInline(f *frame, el *xmlread.Element) {
 		s.b.Space()
 		f.spaced = s
 	}
-	f.span, f.spanGen, f.spanStart = s, s.gen, s.b.Pos()
+	f.span, f.spanGen = s, s.gen
 	if r.Link != nil {
 		f.href, _ = e.resolve(f, r.Link, "", useLink)
 	}
@@ -1052,7 +1057,49 @@ func (e *Engine) startInline(f *frame, el *xmlread.Element) {
 			f.own = append(f.own, kv{x.Key, v})
 		}
 	}
+	if e.opts.Spans && (r.Style != 0 || r.Link != nil) {
+		e.openSpan(f, s)
+	}
+	if r.Title != nil || len(r.Attrs) > 0 {
+		// A span that says nothing, for the element's text: the builder
+		// keeps where it starts, and Settle drops it from the block.
+		f.textH, f.textOn = s.b.Open(gofastcore.Span{}), true
+	}
 	e.extras(f, r)
+}
+
+// maxSpans bounds the spans opened in a block's text.
+const maxSpans = 100000
+
+// openSpan opens the span of an inline element's style and link in s's
+// text. A cell's link is in Table.Cells, not on a span.
+func (e *Engine) openSpan(f *frame, s *sink) {
+	sp := gofastcore.Span{Style: f.rule.Style, Href: f.href}
+	if s.kind == skCell {
+		sp.Href = ""
+	}
+	if s.opened >= maxSpans {
+		if sp.Style != 0 || sp.Href != "" {
+			e.SpansCut++
+		}
+		return
+	}
+	s.opened++
+	f.spanH, f.spanOn = s.b.Open(sp), true
+}
+
+// relink gives an inline element still open the link read from a child of
+// it (S1000D's dmRef, from its dmRefIdent): its span is closed, and one
+// with the link is opened where the text now is. The schemas put such a
+// child first, before any text, so the span covers all the element's text.
+func (e *Engine) relink(f *frame) {
+	s := f.span
+	if !f.spanOn || s == nil || s.gen != f.spanGen || s.kind == skCell {
+		return
+	}
+	s.b.Close(f.spanH)
+	f.spanOn = false
+	e.openSpan(f, s)
 }
 
 func (e *Engine) newStray(at int64) *sink {
@@ -1094,7 +1141,7 @@ func (e *Engine) nested(f *frame, el *xmlread.Element) bool {
 		case profile.AsSection, profile.AsTransparent, profile.AsLabel, profile.AsMetadata, profile.AsStored:
 			return false
 		case profile.AsBlock:
-			if !s.done && s.b.Len() == 0 && r.Value == nil {
+			if !s.done && s.b.Empty() && r.Value == nil {
 				f.role = roleInline
 				f.broken = s
 				e.applyOwn(f)
@@ -1156,7 +1203,7 @@ func (e *Engine) nested(f *frame, el *xmlread.Element) bool {
 			return true
 		case profile.AsCell:
 			f.role = roleInline
-			if s.b.Len() > 0 {
+			if !s.b.Empty() {
 				s.b.Append([]byte("\t"), true)
 			}
 			return true
@@ -1681,20 +1728,17 @@ func (e *Engine) finishSink(s *sink, f *frame, kind gofastcore.Kind, origin gofa
 		s.marker, s.auto = "", false
 	}
 	fromValue := false
-	if kind == gofastcore.KindListItem && s.b.Size() == 0 && f != nil && f.hasVal && f.val != "" && s.pieces == 0 && !s.done {
+	if kind == gofastcore.KindListItem && s.b.Len() == 0 && f != nil && f.hasVal && f.val != "" && s.pieces == 0 && !s.done {
 		s.b.Append([]byte(f.val), false)
 		fromValue = true
 	}
-	if text := s.b.String(); text != "" || s.marker != "" && !s.auto {
+	if text, spans, _ := s.b.Finish(); text != "" || s.marker != "" && !s.auto {
 		if text == "" {
 			// A block whose only text is its label: the label is its text.
 			text, s.marker = s.marker, ""
 		}
 		b := gofastcore.Block{Kind: kind, Origin: origin, Text: text, Marker: s.marker, Continued: s.pieces > 0,
-			Loc: gofastcore.Location{Offset: s.pieceAt, Length: max(end-s.pieceAt, 0)}}
-		if len(s.spans) > 0 {
-			b.Spans = e.spans(s, len(text))
-		}
+			Loc: gofastcore.Location{Offset: s.pieceAt, Length: max(end-s.pieceAt, 0)}, Spans: spans}
 		if origin == gofastcore.OriginInferred {
 			b.Attrs = map[string]string{generic.AttrElement: e.pathTo(f)}
 		}
@@ -1761,18 +1805,6 @@ func (e *Engine) pathTo(f *frame) string {
 	return p
 }
 
-// spans returns the spans of a sink that fall in a text of length n.
-func (e *Engine) spans(s *sink, n int) []gofastcore.Span {
-	var out []gofastcore.Span
-	for _, sp := range s.spans {
-		sp.End = min(sp.End, n)
-		if sp.Start < sp.End {
-			out = append(out, sp)
-		}
-	}
-	return out
-}
-
 // level is the level of the heading made by f.
 func (e *Engine) level(f *frame) int {
 	r := f.rule
@@ -1829,14 +1861,14 @@ func (e *Engine) Text(r *xmlread.Reader, t []byte, start, end int64) {
 		if s.cut {
 			return
 		}
-		if s.b.Size()+len(t) > generic.MaxBlockBytes {
-			t = t[:cutAt(t, generic.MaxBlockBytes-s.b.Size())]
+		if s.b.Len()+len(t) > generic.MaxBlockBytes {
+			t = t[:cutAt(t, generic.MaxBlockBytes-s.b.Len())]
 			// An attachment is handed over up to its own bound; only
 			// its fallback text is cut here.
 			s.cut, e.doc.cut = true, e.doc.cut || !e.doc.base64
 		}
 	}
-	if s.b.Size() > 0 && s.b.Size()+len(t) > generic.MaxBlockBytes {
+	if s.b.Len() > 0 && s.b.Len()+len(t) > generic.MaxBlockBytes {
 		e.cutSink(s, start)
 	}
 	if s.cut {
@@ -1852,7 +1884,7 @@ func (e *Engine) Text(r *xmlread.Reader, t []byte, start, end int64) {
 	if !spaceOnly(t) {
 		s.fresh = false
 	}
-	if s.b.Len() > generic.MaxBlockBytes {
+	if len(s.b.Text()) > generic.MaxBlockBytes {
 		e.cutSink(s, start)
 	}
 }
@@ -1931,7 +1963,7 @@ func (e *Engine) breakOpen(at int64) bool {
 	if s.structure {
 		return false
 	}
-	if s.b.Size() == 0 && s.marker != "" && !s.auto && s.kind != skCell && s.kind != skCapture && s.kind != skStray {
+	if s.b.Len() == 0 && s.marker != "" && !s.auto && s.kind != skCell && s.kind != skCapture && s.kind != skStray {
 		// A label that marks a block with no text yet (the block's text
 		// so far is empty, as after an earlier break) is its text: the
 		// piece made here holds it, so it is not lost.
@@ -1946,34 +1978,35 @@ func (e *Engine) breakOpen(at int64) bool {
 }
 
 func (e *Engine) piece(s *sink, f *frame, kind gofastcore.Kind, origin gofastcore.Origin, at int64) {
-	for s.b.Len() > generic.MaxBlockBytes || s.b.Size() > 0 {
+	for len(s.b.Text()) > generic.MaxBlockBytes || s.b.Len() > 0 {
+		// The builder cuts the text and its spans: a span across the cut
+		// is in both pieces, and those of the inline elements still open
+		// go on in the next.
 		var text string
-		took, all, kept, end := 0, false, false, at
-		if s.b.Len() > generic.MaxBlockBytes {
-			text, took = s.b.SplitAt(generic.MaxBlockBytes)
-			s.word.OK = false
+		var spans []gofastcore.Span
+		kept, end := false, at
+		if len(s.b.Text()) > generic.MaxBlockBytes {
+			text, spans, _, _ = s.b.Cut(s.b.CutPoint(generic.MaxBlockBytes))
 		} else if e.wordCut && s.word.OK {
 			// Cut while reading: at the last white space held, the word
 			// after it kept for the text that continues it, which starts
 			// where the word does.
-			text, took, kept = s.b.SplitWord(s.word.Pos)
-			all = !kept
-			if kept {
-				end = s.word.At
+			if cut := s.b.WordCut(s.word.Pos); cut >= 0 {
+				text, spans, _, _ = s.b.Cut(cut)
+				kept, end = true, s.word.At
+			} else {
+				text, spans, _ = s.b.Finish()
 			}
-			s.word.OK = false
 		} else {
-			text, all = s.b.String(), true
-			took = len(text)
-			s.b.Reset()
-			s.word.OK = false
+			text, spans, _ = s.b.Finish()
 		}
+		s.word.OK = false
+		s.opened = 0
 		if text == "" {
 			break
 		}
 		b := gofastcore.Block{Kind: kind, Origin: origin, Text: text, Marker: s.marker, Continued: s.pieces > 0,
-			Loc: gofastcore.Location{Offset: s.pieceAt, Length: max(end-s.pieceAt, 0)}}
-		b.Spans = e.cutSpans(s, len(text), took, all)
+			Loc: gofastcore.Location{Offset: s.pieceAt, Length: max(end-s.pieceAt, 0)}, Spans: spans}
 		if origin == gofastcore.OriginInferred {
 			b.Attrs = map[string]string{generic.AttrElement: e.pathTo(f)}
 		}
@@ -1995,45 +2028,9 @@ func (e *Engine) piece(s *sink, f *frame, kind gofastcore.Kind, origin gofastcor
 			break
 		}
 	}
-	if s.b.Size() == 0 {
-		s.spans = s.spans[:0]
-	}
 	if s.kind == skItem {
 		s.done = true
 	}
-}
-
-// cutSpans returns the spans of a sink's piece of n bytes, the first took
-// bytes of its text (all of it when all is set), and moves the spans and
-// open inline elements of the rest to the rest's offsets. A span across
-// the cut is in both pieces.
-func (e *Engine) cutSpans(s *sink, n, took int, all bool) []gofastcore.Span {
-	var out []gofastcore.Span
-	rest := s.spans[:0]
-	for _, sp := range s.spans {
-		if p := (gofastcore.Span{Start: sp.Start, End: min(sp.End, n), Style: sp.Style, Href: sp.Href, Display: sp.Display}); p.Start < p.End {
-			out = append(out, p)
-		}
-		sp.Start, sp.End = max(sp.Start-took, 0), sp.End-took
-		if !all && sp.Start < sp.End {
-			rest = append(rest, sp)
-		}
-	}
-	s.spans = rest
-	for i := range e.frames {
-		if f := &e.frames[i]; f.span == s && f.spanGen == s.gen {
-			// An inline element still open: its text so far is a span of
-			// this piece; the rest of it will be one of the next.
-			if r := f.rule; e.opts.Spans && r != nil && (r.Style != 0 || f.href != "") && f.spanStart < n && len(out) < 100000 {
-				out = append(out, gofastcore.Span{Start: f.spanStart, End: n, Style: r.Style, Href: f.href})
-			}
-			f.spanStart = max(f.spanStart-took, 0)
-			if all {
-				f.spanStart = 0
-			}
-		}
-	}
-	return out
 }
 
 // Comment implements xmlread.Handler: a comment is a note marked stored,
@@ -2049,13 +2046,13 @@ func (e *Engine) Comment(r *xmlread.Reader, t []byte, final bool, start, end int
 	if e.doc != nil {
 		e.doc.comment(t, false, final)
 	}
-	if e.com.Size() > 0 && e.com.Size()+len(t) > generic.MaxBlockBytes {
+	if e.com.Len() > 0 && e.com.Len()+len(t) > generic.MaxBlockBytes {
 		e.comment(e.com.String(), start)
 		e.com.Reset()
 		e.comStart = start
 	}
 	e.com.Append(t, true)
-	for e.com.Len() > generic.MaxBlockBytes {
+	for len(e.com.Text()) > generic.MaxBlockBytes {
 		e.comment(e.com.Split(generic.MaxBlockBytes), end)
 		e.comStart = end
 	}
@@ -2224,34 +2221,33 @@ func (e *Engine) endInline(f *frame, end int64) {
 		return
 	}
 	s.end = max(s.end, end)
-	r := f.rule
-	if stop := s.b.Len(); e.opts.Spans && (r.Style != 0 || f.href != "") && stop > f.spanStart {
-		sp := gofastcore.Span{Start: f.spanStart, End: stop, Style: r.Style, Href: f.href}
-		if s.kind == skCell {
-			// A cell's link is in Table.Cells.
-			if s.href == "" && f.href != "" {
-				s.href = f.href
-			}
-			sp.Href = ""
+	if f.spanOn {
+		if s.kind == skCell && s.href == "" && f.href != "" && len(s.b.OpenText(f.spanH)) > 0 {
+			// A cell's link is in Table.Cells: its first.
+			s.href = f.href
 		}
-		switch {
-		case sp.Style == 0 && sp.Href == "":
-		case len(s.spans) < 100000:
-			s.spans = append(s.spans, sp)
-		default:
-			e.SpansCut++
-		}
+		s.b.Close(f.spanH)
+		f.spanOn = false
+	}
+	text := ""
+	if f.textOn {
+		text = string(s.b.OpenText(f.textH))
+		s.b.Close(f.textH)
+		f.textOn = false
 	}
 	if f.title != "" || len(f.own) > 0 {
 		// What a link has besides its address: a record in the stored
 		// part (S6: core's Span has no field for it). Its text is the
 		// link's own text (its address when it has none); the title is an
 		// attr of its own.
-		attrs := map[string]string{gofastcore.AttrStored: gofastcore.StoredCustomProperty, gofastcore.AttrName: f.qname}
+		// The element's name, cut and cleaned as in a path: the scanner
+		// takes a name with any character but markup.
+		name := generic.CleanName(generic.CutString(f.qname, generic.MaxNameBytes), &e.scratch)
+		attrs := map[string]string{gofastcore.AttrStored: gofastcore.StoredCustomProperty, gofastcore.AttrName: name}
 		if f.title != "" {
 			attrs[AttrTitle] = f.title
 		}
-		text := e.clean(spanText(s, f.spanStart))
+		text = e.clean(text)
 		if text == "" {
 			text = f.href
 		}
@@ -2271,30 +2267,13 @@ func (e *Engine) endInline(f *frame, end int64) {
 
 // lineBreak writes a line break into a sink's text: one the markup
 // writes (LineBreak), or a hard one that replaces the white space held
-// before it. Either may shorten that white space, and an inline element
-// open in the sink took its start after it: its start is moved back to
-// where the next character will be, so that it stays at a character and
-// its span covers its own text.
+// before it. The builder keeps the spans open true.
 func (e *Engine) lineBreak(s *sink, hard bool) {
 	if hard {
 		s.b.Break()
 	} else {
 		s.b.LineBreak()
 	}
-	p := s.b.Pos()
-	for i := range e.frames {
-		if f := &e.frames[i]; f.span == s && f.spanGen == s.gen && f.spanStart > p {
-			f.spanStart = p
-		}
-	}
-}
-
-func spanText(s *sink, from int) string {
-	t := s.b.String()
-	if from >= len(t) {
-		return ""
-	}
-	return t[from:]
 }
 
 func (e *Engine) storedPart() *gofastcore.Part {
@@ -2434,6 +2413,7 @@ func (e *Engine) fill(o *frame, s *slot, v string) {
 		}
 	case useLink:
 		o.href = v
+		e.relink(o)
 	case useTitle:
 		o.title = v
 	case useAnchor:
@@ -2665,7 +2645,7 @@ func (e *Engine) closeSink(f *frame) *sink {
 // holdDuplicate keeps the block of an element that may repeat a sibling
 // (duplicate_of) until that sibling is known.
 func (e *Engine) holdDuplicate(f *frame, s *sink, kind gofastcore.Kind, end int64) {
-	text := s.b.String()
+	text, spans, _ := s.b.Finish()
 	p := e.parent()
 	if p != nil && p.lastChild == f.rule.DuplicateOf && p.lastRef.ok() {
 		// The sibling came first.
@@ -2678,10 +2658,7 @@ func (e *Engine) holdDuplicate(f *frame, s *sink, kind gofastcore.Kind, end int6
 		return
 	}
 	b := gofastcore.Block{Kind: kind, Text: text, Marker: s.marker,
-		Loc: gofastcore.Location{Offset: s.pieceAt, Length: max(end-s.pieceAt, 0)}}
-	if len(s.spans) > 0 {
-		b.Spans = e.spans(s, len(text))
-	}
+		Loc: gofastcore.Location{Offset: s.pieceAt, Length: max(end-s.pieceAt, 0)}, Spans: spans}
 	if kind == gofastcore.KindHeading {
 		b.Level = uint8(min(e.level(f), 255))
 	}
@@ -2886,7 +2863,7 @@ func (e *Engine) Finish(end int64) {
 // Counts returns the control characters removed in
 // all the text made.
 func (e *Engine) Counts() (controls int) {
-	return e.Controls + e.com.Controls + e.scratch.Controls
+	return e.Controls + e.com.Removed + e.scratch.Removed
 }
 
 // PartWarnings writes the engine's warnings about part p.

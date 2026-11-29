@@ -1,5 +1,55 @@
 # Changelog
 
+## v0.6.0 (unreleased)
+
+- **The text of a block is built by go-fast-core's `blocktext`** (core
+  v0.1.25), as in go-fast-html, go-fast-odf and go-fast-rtf: the generic
+  reader, the profile engine and comments. This library's own builder,
+  its splitting of long blocks (`SplitAt`, `SplitWord`) and its span
+  arithmetic (`cutSpans`, the start of an open inline element moved back
+  at a line break) are gone: the builder keeps the spans open, cuts a long
+  block with `Cut` and `CutPoint`, and says where a word will start with
+  `Pos`. A reader no longer holds a position that can go wrong, as the
+  one fixed in v0.5.4 did.
+- **What changes in the output follows the builder's rules.** On the 9,335
+  dev files, with profiles and spans on, 1,138 files change; with spans
+  off, 15 files with profiles and 3 read generically; no warning changes.
+  Every change is one of these (a file may have several; the count is of
+  files with at least one block of that kind):
+  - a span starts at its first letter, not at a collapsed space before it
+    (`a<b> x</b>`), and ends before white space: the same letters in spans
+    with other ends (944 files, 933 of them Service-Public);
+  - spans that say the same, touching or a space apart, are one span: the
+    same letters in fewer spans (369 files, 335 of them Service-Public);
+  - a span may now end, or start, at a no-break space, which the old
+    builder held as white space and the new writes as text (101 files, 99
+    of them Service-Public);
+  - the line and paragraph separators (U+2028, U+2029), form feed and line
+    tabulation are line ends: a space when white space is collapsed, a line
+    feed under `xml:space="preserve"` (3 files). Form feed and line
+    tabulation were removed as control characters;
+  - a no-break space before a line break is kept, as it is elsewhere (11
+    files);
+  - **fixed:** an item's `value` (DITA `topicref@href`, `topichead@navtitle`)
+    is its text when its children are only other items with white space
+    between them, as the profile format says. The white space was taken for
+    text of the item's own (2 dev files: 17 list items more; 82 more in the
+    held-out set).
+- **An open element keeps no more than 1,024 bytes of its name**
+  (`xmlscan.MaxNameKept`), as an attribute keeps. From core v0.1.19 the
+  scanner gives a Start token the whole name, up to a tag's 16 MiB, and 512
+  open elements could have held 8 GiB of names. Names are written at most
+  256 bytes long, so no output changes.
+- **Fixed: the element name in a link's record** (the stored part's
+  `name` attr of an inline rule with `title` or `attrs`) is cut to 256
+  bytes and cleaned of control characters, as the element paths are. It
+  was written as the scanner gave it, and a name holding a control
+  character made the document fail `Validate`. Found by `FuzzProfile`;
+  v0.5.4 and earlier have it. No dev file changes.
+- Core pin v0.1.25 (was v0.1.18). With it the library executes about
+  0.4 % more instructions over the dev corpus with profiles (132.3 to
+  132.8 per byte; 132.7–132.9 to 133.5 with spans on).
+
 ## v0.5.4 (2026-11-28)
 
 - **Names are checked by go-fast-core's scanner too** (core v0.1.18):

@@ -47,6 +47,7 @@ type Element struct {
 	// StartElement only: they are released when it returns, so that
 	// open elements hold little whatever the file. Names are cut to
 	// xmlscan.MaxNameKept bytes, values to xmlscan's MaxValueBytes.
+	// Name and Local are cut to xmlscan.MaxNameKept bytes too.
 	Attrs []Attr
 	// Depth is 1 for the root.
 	Depth int
@@ -340,8 +341,11 @@ func (r *Reader) open() *Element {
 	} else {
 		e = &Element{}
 	}
-	e.Name = r.intern(s.Name())
-	e.Local = r.intern(s.Local())
+	// The scanner gives the whole name at a Start token, as long as a tag
+	// may be: an open element keeps the cut part, as an attribute does,
+	// so that a stack of open elements holds little whatever the file.
+	e.Name = r.intern(kept(s.Name()))
+	e.Local = r.intern(kept(s.Local()))
 	e.URI = r.intern(s.URI())
 	e.Depth = len(r.stack) + 1
 	e.Start, e.End = s.Span()

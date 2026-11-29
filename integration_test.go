@@ -194,6 +194,10 @@ func TestProfileItemValue(t *testing.T) {
 	if bs := blocks(doc); bs[0].Attrs[AttrAttribute] != "href" || bs[2].Attrs[AttrAttribute] != "" {
 		t.Errorf("attrs %v %v", bs[0].Attrs, bs[2].Attrs)
 	}
+	// White space between the items is not text of the item's own: as
+	// maps are written, laid out on lines.
+	src = "<map>\n  <topicref href=\"a.dita\">\n    <topicref href=\"b.dita\"/>\n  </topicref>\n</map>"
+	wantBrief(t, extractWith(t, prof, src, nil), "list_item1:a.dita\nlist_item2:b.dita\n")
 }
 
 // TestProfileHeaderCells: a leading row whose cells all match a header

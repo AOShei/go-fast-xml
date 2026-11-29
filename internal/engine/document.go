@@ -247,8 +247,8 @@ func (d *docCap) sinkText(t []byte) {
 	if s.cut {
 		return
 	}
-	if s.b.Size()+len(t) > generic.MaxBlockBytes {
-		t = t[:cutAt(t, generic.MaxBlockBytes-s.b.Size())]
+	if s.b.Len()+len(t) > generic.MaxBlockBytes {
+		t = t[:cutAt(t, generic.MaxBlockBytes-s.b.Len())]
 		s.cut, d.cut = true, true
 	}
 	s.b.Append(t, false)
