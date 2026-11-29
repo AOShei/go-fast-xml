@@ -42,8 +42,8 @@ func TestBuilder(t *testing.T) {
 // CleanName removes control characters and keeps a U+FFFD.
 func TestCleanName(t *testing.T) {
 	var b Builder
-	if got := CleanName("a"+repl+"b\x01"+c1+eAc, &b); got != "a"+repl+"b"+eAc || b.Controls != 2 {
-		t.Errorf("%q controls %d", got, b.Controls)
+	if got := CleanName("a"+repl+"b\x01"+c1+eAc, &b); got != "a"+repl+"b"+eAc || b.Removed != 2 {
+		t.Errorf("%q removed %d", got, b.Removed)
 	}
 }
 

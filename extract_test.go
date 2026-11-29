@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -472,6 +473,42 @@ func TestSpanAfterLineBreak(t *testing.T) {
 		}
 		if len(doc.Parts) != 2 || len(doc.Parts[1].Blocks) != 1 || doc.Parts[1].Blocks[0].Text != "a\u00e9z" {
 			t.Errorf("%s: stored part %+v", c.name, doc.Parts[1:])
+		}
+	}
+}
+
+// Spans follow core's builder (blocktext): a span starts at its first
+// letter, not at the collapsed space before it, and spans that say the
+// same, touching or a space apart, are one.
+func TestSpanRules(t *testing.T) {
+	p, err := LoadProfile(strings.NewReader(fuzzProfile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		name, src, text string
+		spans           []string
+	}{
+		{"collapsed space", "<r><p>a<b> x</b></p></r>", "a x", []string{"x"}},
+		{"a space apart", "<r><p><b>one</b> <b>two</b> three</p></r>", "one two three", []string{"one two"}},
+		{"touching", "<r><p><b>on</b><b>e</b> two</p></r>", "one two", []string{"one"}},
+		{"other link", "<r><p><a href=\"h\">one</a> <a href=\"g\">two</a></p></r>", "one two", []string{"one", "two"}},
+	} {
+		x := &Extractor{Profiles: []*Profile{p}, Profile: "fuzz"}
+		doc, err := x.Extract(context.Background(), strings.NewReader(c.src), int64(len(c.src)), &gofastcore.Options{Spans: true})
+		if err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		if err := doc.Validate(); err != nil {
+			t.Errorf("%s: invalid: %v", c.name, err)
+		}
+		b := doc.Parts[0].Blocks[0]
+		var got []string
+		for _, sp := range b.Spans {
+			got = append(got, b.Text[sp.Start:sp.End])
+		}
+		if b.Text != c.text || !slices.Equal(got, c.spans) {
+			t.Errorf("%s: text %q spans %q, want %q %q", c.name, b.Text, got, c.text, c.spans)
 		}
 	}
 }

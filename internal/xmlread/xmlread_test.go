@@ -4,6 +4,8 @@ import (
 	"context"
 	"strings"
 	"testing"
+
+	"github.com/AOShei/go-fast-core/xmlscan"
 )
 
 // held counts the attribute bytes the open elements below the top hold.
@@ -37,5 +39,29 @@ func TestOpenElementsHoldLittle(t *testing.T) {
 	}
 	if h.starts != 50 || h.most != 0 {
 		t.Errorf("%d starts, open elements held %d bytes", h.starts, h.most)
+	}
+}
+
+// names records the longest element name the open elements hold.
+type names struct{ held }
+
+func (h *names) StartElement(r *Reader, e *Element) {
+	h.starts++
+	for _, o := range r.Stack() {
+		h.most = max(h.most, len(o.Name), len(o.Local))
+	}
+}
+
+// The scanner gives a Start token the whole name of its element (core
+// v0.1.19); an open element keeps no more of it than an attribute keeps.
+func TestOpenElementsHoldShortNames(t *testing.T) {
+	name := "p:" + strings.Repeat("n", 100000)
+	src := strings.Repeat("<"+name+` xmlns:p="u">`, 50) + strings.Repeat("</"+name+">", 50)
+	h := &names{}
+	if err := NewBytes(context.Background(), []byte(src), Options{}).Run(h); err != nil {
+		t.Fatal(err)
+	}
+	if h.starts != 50 || h.most != xmlscan.MaxNameKept {
+		t.Errorf("%d starts, longest name held %d bytes", h.starts, h.most)
 	}
 }

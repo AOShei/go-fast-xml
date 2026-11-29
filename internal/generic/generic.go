@@ -297,7 +297,7 @@ func (g *Generic) Text(r *xmlread.Reader, t []byte, start, end int64) {
 		}
 		g.becomeText(d, start)
 	}
-	if g.b.Size() > 0 && g.b.Size()+len(t) > MaxBlockBytes {
+	if g.b.Len() > 0 && g.b.Len()+len(t) > MaxBlockBytes {
 		// The block is cut where this token starts, so each piece has
 		// the source span of its own text.
 		g.cutOwner(start)
@@ -305,7 +305,7 @@ func (g *Generic) Text(r *xmlread.Reader, t []byte, start, end int64) {
 	pos0, trail := g.b.Pos(), g.b.Trail()
 	g.b.Append(t, preserve)
 	g.word.Note(&g.b, t, start, end, pos0, trail, g.out.UTF8)
-	if g.b.Len() > MaxBlockBytes {
+	if len(g.b.Text()) > MaxBlockBytes {
 		g.splitOwner(start) // a token longer than a block: not from the scanner's input
 	}
 }
@@ -324,7 +324,7 @@ func (g *Generic) cutOwner(at int64) {
 		pos = g.word.Pos
 	}
 	end := at
-	text, _, kept := g.b.SplitWord(pos)
+	text, kept := g.b.SplitWord(pos)
 	if kept {
 		end = g.word.At
 	}
@@ -356,7 +356,7 @@ type WordMark struct {
 // append. utf8: the file's bytes are the text's, so that a token as long
 // as its span holds no reference and no line end changed.
 func (m *WordMark) Note(b *Builder, t []byte, start, end int64, pos0 int, trail, utf8 bool) {
-	i := bytes.LastIndexAny(t, " \t\n\r")
+	i := bytes.LastIndexAny(t, " \t\n\r\f\v")
 	if i < 0 {
 		if pos0 == 0 || trail { // the word starts with this token
 			*m = WordMark{At: start, Pos: pos0, OK: true}
@@ -365,7 +365,7 @@ func (m *WordMark) Note(b *Builder, t []byte, start, end int64, pos0 int, trail,
 	}
 	tail := len(t) - i - 1
 	exact := int64(len(t)) == end-start && (utf8 || isASCII(t))
-	*m = WordMark{At: end - int64(tail), Pos: b.Len() - tail, OK: exact}
+	*m = WordMark{At: end - int64(tail), Pos: len(b.Text()) - tail, OK: exact}
 }
 
 func isASCII(t []byte) bool {
@@ -424,7 +424,7 @@ func (g *Generic) becomeText(d int, at int64) {
 		case it.space:
 			g.b.Space()
 		case it.para:
-			if g.b.Size() > 0 && g.b.Size()+len(it.block.Text)+2 > MaxBlockBytes {
+			if g.b.Len() > 0 && g.b.Len()+len(it.block.Text)+2 > MaxBlockBytes {
 				g.cutOwner(it.block.Loc.Offset)
 			}
 			if it.lead {
@@ -481,7 +481,7 @@ func (g *Generic) paragraph(f *frame, text string, end int64) gofastcore.Block {
 // MaxBlockBytes, and writes out everything before it.
 func (g *Generic) splitOwner(at int64) {
 	f := g.frameAt(g.owner)
-	for g.b.Len() > MaxBlockBytes {
+	for len(g.b.Text()) > MaxBlockBytes {
 		piece := g.b.Split(MaxBlockBytes)
 		g.word.OK = false
 		g.out.Splits++
@@ -508,7 +508,7 @@ func (g *Generic) Comment(r *xmlread.Reader, t []byte, final bool, start, end in
 		}
 		g.cb.Reset()
 	}
-	if g.cb.Size() > 0 && g.cb.Size()+len(t) > MaxBlockBytes {
+	if g.cb.Len() > 0 && g.cb.Len()+len(t) > MaxBlockBytes {
 		// A long comment is cut between the scanner's pieces, each of
 		// which has its own span.
 		g.comment(g.cb.String(), start)
@@ -516,7 +516,7 @@ func (g *Generic) Comment(r *xmlread.Reader, t []byte, final bool, start, end in
 		g.comStart = start
 	}
 	g.cb.Append(t, true)
-	for g.cb.Len() > MaxBlockBytes {
+	for len(g.cb.Text()) > MaxBlockBytes {
 		g.comment(g.cb.Split(MaxBlockBytes), end) // a piece longer than a block: not from the scanner's input
 		g.comStart = end
 	}
@@ -735,8 +735,8 @@ func (g *Generic) attrNotes(d int, dst []gofastcore.Block) []gofastcore.Block {
 			g.out.ValuesCut++
 		}
 		text := Clean(v, false, &tmp)
-		g.out.Clean.Controls += tmp.Controls
-		tmp.Controls = 0
+		g.out.Clean.Removed += tmp.Removed
+		tmp.Removed = 0
 		if text == "" {
 			continue
 		}
@@ -756,5 +756,5 @@ func (g *Generic) attrNotes(d int, dst []gofastcore.Block) []gofastcore.Block {
 // Counts returns the control characters removed in
 // all the text made.
 func (g *Generic) Counts() (controls int) {
-	return g.b.Controls + g.cb.Controls + g.out.Clean.Controls
+	return g.b.Removed + g.cb.Removed + g.out.Clean.Removed
 }
