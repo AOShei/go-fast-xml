@@ -1,9 +1,9 @@
 # Changelog
 
-## v0.6.0 (unreleased)
+## v0.6.0 (2026-11-29)
 
 - **The text of a block is built by go-fast-core's `blocktext`** (core
-  v0.1.25), as in go-fast-html, go-fast-odf and go-fast-rtf: the generic
+  v0.1.26), as in go-fast-html, go-fast-odf and go-fast-rtf: the generic
   reader, the profile engine and comments. This library's own builder,
   its splitting of long blocks (`SplitAt`, `SplitWord`) and its span
   arithmetic (`cutSpans`, the start of an open inline element moved back
@@ -12,18 +12,21 @@
   `Pos`. A reader no longer holds a position that can go wrong, as the
   one fixed in v0.5.4 did.
 - **What changes in the output follows the builder's rules.** On the 9,335
-  dev files, with profiles and spans on, 1,138 files change; with spans
+  dev files, with profiles and spans on, 1,108 files change; with spans
   off, 15 files with profiles and 3 read generically; no warning changes.
   Every change is one of these (a file may have several; the count is of
   files with at least one block of that kind):
   - a span starts at its first letter, not at a collapsed space before it
     (`a<b> x</b>`), and ends before white space: the same letters in spans
-    with other ends (944 files, 933 of them Service-Public);
+    with other ends (938 files, 932 of them Service-Public);
   - spans that say the same, touching or a space apart, are one span: the
-    same letters in fewer spans (369 files, 335 of them Service-Public);
-  - a span may now end, or start, at a no-break space, which the old
-    builder held as white space and the new writes as text (101 files, 99
-    of them Service-Public);
+    same letters in fewer spans (368 files, 334 of them Service-Public);
+  - **fixed:** a span neither starts nor ends with white space of any kind,
+    a no-break space (U+00A0, U+202F) included. The old builder held a
+    no-break space back as white space at a span's end, but a span could
+    start with one, or with a space (28 files, 27 of them Service-Public);
+  - spans that say the same with only a no-break space between them are
+    one span (12 files, all Service-Public);
   - the line and paragraph separators (U+2028, U+2029), form feed and line
     tabulation are line ends: a space when white space is collapsed, a line
     feed under `xml:space="preserve"` (3 files). Form feed and line
@@ -46,9 +49,11 @@
   was written as the scanner gave it, and a name holding a control
   character made the document fail `Validate`. Found by `FuzzProfile`;
   v0.5.4 and earlier have it. No dev file changes.
-- Core pin v0.1.25 (was v0.1.18). With it the library executes about
-  0.4 % more instructions over the dev corpus with profiles (132.3 to
-  132.8 per byte; 132.7–132.9 to 133.5 with spans on).
+- Core pin v0.1.26 (was v0.1.18). With it the library executes about
+  1 % more instructions over the dev corpus with profiles (132.3–132.4 to
+  133.4–133.7 per byte with spans off; 132.7 to 134.5–134.7 with spans
+  on). Read generically, 117.2–117.3 to 117.6–119.5 per byte, within the
+  spread of the runs.
 
 ## v0.5.4 (2026-11-28)
 
