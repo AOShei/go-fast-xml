@@ -227,7 +227,9 @@ element so far) as well as those to come.
   `note` rule, a block of kind `footnote` or `note`, out of line or not),
   an image, and the cell's comments and attribute notes follow the table.
   A `note` rule's element inside a paragraph or a heading is a note after
-  that block, not a line of it, and an image in a note follows the note,
+  that block, not a line of it; a table in a note is part of the note's
+  text, written as lines (rows on lines, cells by tabs, a line break in a
+  cell a space, as blocktext's `Lines.AddTable` writes them); and an image in a note follows the note,
   whose text stays one block. A note in an element that makes no block
   (an out-of-line element with no text of its own) follows what that
   element would have followed.
@@ -240,19 +242,22 @@ element so far) as well as those to come.
   read for a rule, a part is read into it as before.
 - A `table` or `image` met inside an open paragraph-like `block` (a
   patent's `p/tables/table`, `p/chemistry/img`), or the element of a
-  rule with `"split": true` (JATS `p/fig`, DocBook `para/footnote`, TEI
-  `p/note`), finishes that block the same way and is read on its own, in
-  reading order; text after it starts a new block. Inside a cell, an
-  item, a heading or a value read for a rule it is read into it as
-  before. A label waiting as the marker of a block that has no text when
+  rule with `"split": true` (JATS `p/fig`, TEI `p/figure`), finishes
+  that block the same way and is read on its own, in reading order; text
+  after it starts a new block. Inside a cell, an item, a heading or a
+  value read for a rule it is read into it as before. A rule with
+  `split` whose block is a note or footnote (DocBook `para/footnote`,
+  TEI `p/note`, JATS, DITA and NITF `fn`) does not cut the block: it
+  follows the paragraph, heading or item it stands in, as an
+  `out_of_line` note does (go-fast-core's rule 9). A label waiting as the marker of a block that has no text when
   it is finished this way is that block's text.
 - So a block met inside a paragraph is read one of three ways, chosen by
   its rule: by default it is a line of the paragraph; with `split` it
-  ends the paragraph there (content stays in file order); with
-  `out_of_line` (notes only: a footnote written inside its sentence) it
-  is a block of its own just after the paragraph, which goes on unbroken
-  (after the piece of it in which the note stands, when the paragraph is
-  cut).
+  ends the paragraph there (content stays in file order), but a note
+  follows it; with `out_of_line` (notes only: a footnote written inside
+  its sentence) it is a block of its own just after the paragraph, which
+  goes on unbroken (after the piece of it in which the note stands, when
+  the paragraph is cut).
 - An `xi:include` (XInclude 2001 or its 2003 draft) is never followed:
   with or without a rule it raises core's `input.external_reference`
   (warning, once per document with the count), as in generic reading
@@ -319,7 +324,7 @@ for; none changes what an existing key means.
 | `header` | `table` | A header row of fixed text: `"header": ["from", "to"]` (1 to 64 strings of at most 256 bytes). It is the profile's text, not the file's, so the table carries `Attrs["header_source"]="profile"` (core prescribes nothing for text a file does not hold; this is the library's choice). The table stays `Origin: native`: core's `inferred` is structure deduced by guessing, and here every row and cell is declared by the file. It is the table's first row and counts in `HeaderRows`. On a `row` or `cell`, `header` keeps its meaning (a test) |
 | `namespace_aliases` | profile | Phase 3 (Akoma Ntoso): one schema published under several namespaces (AKN 3.0, its draft `3.0/CSD03`, `akomantoso.org/2.0`). `"namespace_aliases": {"http://www.akomantoso.org/2.0": "http://docs.oasis-open.org/legaldocml/ns/akn/3.0"}`: an element in an alias namespace is matched by the rules as if it were in the target namespace. Attributes are not affected; the target may not itself be an alias; at most 64. The `match` entries still name each namespace the profile is chosen for |
 | `out_of_line` | `block`, `note` | Phase 3 (Akoma Ntoso `authorialNote`, Formex `NOTE`, CLML `Footnote`): a note written inside the sentence it annotates. `"out_of_line": true`: met inside an open paragraph, heading or item, the element is a block of its own instead of a line of that block, just after the block it stands in (after the piece of it, when the block is cut), notes in one block in reading order; that block goes on with the rest of its text and keeps a waiting `label`. Its `Loc` covers its element, inside the span of the block it stands in, whose text is the span's minus the note. In a cell it is a block of its own after the table (rule 8); in a value read for a rule it stays inline as before |
-| `split` | `block`, `note`, `list`, `transparent` | Phase 3 integration (JATS `fig`, `table-wrap`, `fn`; DocBook `footnote`, `programlisting`, admonitions; TEI `note`, `figure`): `"split": true`: met inside an open paragraph-like block, the element ends that block there, as a table or image does, and is read by its rule as if it stood outside; text after it, still in the paragraph's element, starts a new block (not `Continued`, with the paragraph's anchor). In a cell, an item, a heading or a value read for a rule it is read into it as before. A rule has `split` or `out_of_line`, not both |
+| `split` | `block`, `note`, `list`, `transparent` | Phase 3 integration (JATS `fig`, `table-wrap`, `fn`; DocBook `footnote`, `programlisting`, admonitions; TEI `note`, `figure`): `"split": true`: met inside an open paragraph-like block, the element ends that block there, as a table or image does, and is read by its rule as if it stood outside; text after it, still in the paragraph's element, starts a new block (not `Continued`, with the paragraph's anchor). In a cell, an item, a heading or a value read for a rule it is read into it as before. A note or footnote with `split` does not cut the block: inside a paragraph, heading or item it is a block of its own after it, notes in one block in reading order, and in a cell after the table (rules 8 and 9). A rule has `split` or `out_of_line`, not both |
 | `"as": "break"` | rule kind | Phase 3 integration (Légifrance, AKN `br`/`eol`/`eop`, TEI `lb`, CDA and patent `br`, JATS `break`, DocBook `sbr`): an element that is a line break. Inside a block, a heading, an item or a cell it writes core's hard break, a `\n`, as go-fast-html does for `<br>`: white space on either side of it is dropped, two breaks give `\n\n`, and none is written at the start or end of a block. In a value read for a rule, a label or a metadata field it is a space; between blocks it writes nothing. The rule takes no keys; its element's attributes are counted as unread |
 | `{"attr", "child"}` | value source | Phase 3 integration (CDA participants, patent `patcit@num`): a coded value in an attribute of a child of an element read for its text, which was dropped. See section 4 |
 | (nothing dropped) | engine | Phase 3 integration. A waiting label that cannot be the marker of the next block (the block has one, or is a table or image) is a paragraph of its own before it; an ordered list's number gives way to the file's label; a block whose only text is its label (`<p><num>2</num></p>`) has the label as its text. The attributes of elements with no rule, and comments, inside a metadata value, a label or a stored element are notes where it stands. A metadata field that holds one value (`title`, `subject`, `language`, `created`, `modified`) takes the first; the others go to `Extra` under the field's name (`title` only when the rule has no `also_heading`: then they are headings) |

@@ -1,5 +1,28 @@
 # Changelog
 
+## v0.6.3 (2026-11-30)
+
+- **A footnote written in a paragraph follows it and does not cut it**
+  (go-fast-core's rule 9). A rule with `split` whose block is a footnote
+  or note (TEI `note`, DocBook `footnote`, JATS, DITA, NITF and NewsML-G2
+  `fn`, CDA `footnote`) ended the paragraph there, and the text after it
+  was a new paragraph; it is now a block of its own after the paragraph,
+  heading or list item it stands in, as an out-of-line footnote is, notes
+  in one block in reading order. 6 dev files change (4 TEI, 2 DocBook):
+  every footnote block is the same, the other text is the same and in the
+  same order, and 228 paragraph pieces are whole again (523,409 paragraphs
+  become 523,181; 222 in one Perseus text, where Cicero's sentences were
+  cut by the editors' notes); 2 files change in order only. Held-out:
+  240,654 paragraphs become 240,618; every other count is the same.
+- **A table in a note is part of the note's text** (rule 8), written as
+  lines by go-fast-core's `blocktext.Lines.AddTable`: rows on lines, cells
+  separated by tabs, a line break in a cell a space. The note was cut
+  around the table. A note in one of its cells follows the note. No dev
+  or held-out file has one; `TestRule8TableInNote` holds it.
+- Instructions per byte as on v0.6.2 (with profiles and spans off,
+  132.35–132.39 and 132.35–132.42), and 351 fewer allocations with
+  profiles (21,586,514 become 21,586,163). Core is still v0.1.31.
+
 ## v0.6.2 (2026-11-30)
 
 - **What stands in a block but is not its text follows it** (go-fast-core's

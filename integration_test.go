@@ -1,6 +1,7 @@
 package gofastxml
 
 import (
+	"context"
 	"strings"
 	"testing"
 
@@ -32,8 +33,9 @@ func TestProfileLabelBeforeTableInBlock(t *testing.T) {
 // TestProfileSplit: a rule with "split" met inside an open paragraph ends
 // it there and is read on its own; text after it is a new block. A
 // nested block without it is still a line of the paragraph; in a cell a
-// split element is read into the cell, but a footnote is a block of its
-// own after the table (go-fast-core's rule 8).
+// split element is read into the cell. A footnote with "split" does not
+// cut the paragraph: it follows it (go-fast-core's rule 9), and in a cell
+// it follows the table (rule 8).
 func TestProfileSplit(t *testing.T) {
 	prof := head("split", `{"root": "doc"}`) + `"rules": [
 		{"match": "doc", "as": "transparent"},
@@ -48,9 +50,16 @@ func TestProfileSplit(t *testing.T) {
 		{"match": "td", "as": "cell"}]}`
 	src := `<doc><p>See <fig><label>Fig. 1</label><caption>A cat</caption></fig> and<fn>Note</fn> more<q>joined</q></p>` +
 		`<table><tr><td>a<fn>in cell</fn></td></tr></table></doc>`
-	doc := extractWith(t, prof, src, nil)
-	wantBrief(t, doc, "paragraph:See\ncaption(Fig. 1):A cat\nparagraph:and\nfootnote:Note\nparagraph:more\njoined\ntable:\nfootnote:in cell\n")
-	if got := blocks(doc)[5].Table.Rows[0][0]; got != "a" {
+	// Not extractWith: the paragraph's span holds the footnote's text too.
+	doc, err := (&Extractor{Profiles: []*Profile{mustLoad(t, prof)}}).Extract(context.Background(), strings.NewReader(src), int64(len(src)), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := doc.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	wantBrief(t, doc, "paragraph:See\ncaption(Fig. 1):A cat\nparagraph:and more\njoined\nfootnote:Note\ntable:\nfootnote:in cell\n")
+	if got := blocks(doc)[4].Table.Rows[0][0]; got != "a" {
 		t.Errorf("cell %q", got)
 	}
 	if _, err := LoadProfile(strings.NewReader(head("bad", `{"root": "doc"}`) + `"rules": [{"match": "a", "as": "block", "kind": "footnote", "split": true, "out_of_line": true}]}`)); err == nil {

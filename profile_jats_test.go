@@ -262,16 +262,26 @@ func (c *jatsOracleCase) sourceNotes(data []byte, used map[string]bool) (string,
 	return b.String(), notes, nil
 }
 
-// withoutNotes takes each note's text out of got, where it first stands,
-// and reports the notes not found.
+// withoutNotes takes each note's text out of got, and reports the notes
+// not found. The notes are in file order, and so are they in the
+// document (a note after its block comes before the next block's), so
+// each is looked for from where the one before it was, then from the
+// start.
 func withoutNotes(got string, notes []string) (string, []string) {
 	var missing []string
+	at := 0
 	for _, n := range notes {
-		if i := strings.Index(got, n); i >= 0 {
-			got = got[:i] + got[i+len(n):]
+		i := strings.Index(got[at:], n)
+		if i >= 0 {
+			i += at
 		} else {
-			missing = append(missing, n)
+			i = strings.Index(got, n)
 		}
+		if i < 0 {
+			missing = append(missing, n)
+			continue
+		}
+		got, at = got[:i]+got[i+len(n):], i
 	}
 	return got, missing
 }

@@ -29,7 +29,7 @@ for each `TEI` in turn. `text` and `group` are transparent.
 | `sp` | its blocks marked `tei.who`; `speaker` is the `Marker` of the speech's first block |
 | `stage` | paragraph, `tei.field=stage`, `tei.type` |
 | `castList`, `castGroup`, `castItem` | lists and items |
-| `note` | footnote, `Marker` from `@n`, `tei.type`, `tei.place`; inside a `p` or `l` it ends the block there (`split`) and text after it is a new block |
+| `note` | footnote, `Marker` from `@n`, `tei.type`, `tei.place`; inside a `p` or `l` it follows the block, which it does not cut (core's rule 9) |
 | `pb`, `cb`, `milestone` | between blocks: a `note` of type `attribute` whose text is `@n` (`Attrs["attribute"]=n`, `tei.milestone=pb`); inside a `p`, `l`, `ab`, `head`, `stage`, `note`, `item` or `quote`: `@n` written in place in the block's text, set off by spaces (`The 13 teh the end`), and a record in the stored part (`custom_property`, name `pb`, text `@n`, `tei.milestone`, `tei.facs`, `tei.ed`) at the pb's offset. A `milestone` inside a `p` or `stage` is read the same way (Folger's line numbers) |
 | `lb` | a line break (`break`: `\n` in the block; a space in a value); `lb[@break='no']`, a break inside a word, adds nothing; `lb@n` not read |
 | `choice` | every alternative stays in the text, in the file's order (`teh the`); each of `sic`, `corr`, `orig`, `reg`, `abbr`, `expan` also gives a record in the stored part saying which it is (`tei.choice`) |
@@ -80,8 +80,9 @@ as character data.
 
 ## Limits of the format met here
 
-- A `note` or `figure` inside a `p` or `l` ends the block there
-  (`split`): the line or paragraph is in two blocks, the note between.
+- A `figure` inside a `p` or `l` ends the block there (`split`): the
+  line or paragraph is in two blocks, the figure between. A `note` there
+  follows the block whole.
 - `titleStmt/title`: only the first untyped title fills `Metadata.Title`;
   a second untyped title is not kept.
 
