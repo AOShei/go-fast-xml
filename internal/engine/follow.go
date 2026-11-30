@@ -4,17 +4,19 @@ import (
 	"slices"
 
 	gofastcore "github.com/AOShei/go-fast-core"
+	"github.com/AOShei/go-fast-core/blocktext"
 	"github.com/AOShei/go-fast-xml/internal/profile"
 )
 
 // What stands inside a block but is not its text follows it as blocks
-// of its own (go-fast-core's extractor rule 8, and the series' order of a
-// note after the paragraph it stands in):
-//   - a note met inside a paragraph, a heading or a list item, out of line
-//     or a note rule's element, follows that block;
+// of its own (go-fast-core's extractor rules 8 and 9):
+//   - a note met inside a paragraph, a heading or a list item (out of
+//     line, a note rule's element, or a footnote with "split") follows
+//     that block, which it does not cut;
 //   - in a table cell, a note, a footnote, an image, and the comments
 //     and attribute notes of the cell follow the table;
-//   - an image in a note follows the note, whose text stays one block.
+//   - an image in a note follows the note, whose text stays one block;
+//     a table in a note is part of its text, as lines (tableInNote).
 //
 // Such a block is made where its element ends, before the block it
 // stands in, which is made at its end. So that references to blocks
@@ -193,4 +195,25 @@ func (e *Engine) rekey(from, to uint64) {
 		e.waitFor[to] = append(e.waitFor[to], w...)
 		delete(e.waitFor, from)
 	}
+}
+
+// tableInNote writes a table read inside a note into the note's text, as
+// lines (blocktext's Lines.AddTable: rows on lines, cells by tabs), and
+// gives the note what was to follow the table.
+func (e *Engine) tableInNote(f *frame, t *table, end int64) {
+	s := f.resume
+	if b, ok := t.block(e, f.start, end); ok && b.Table != nil {
+		var l blocktext.Lines
+		l.AddTable(b.Table, 0)
+		if text, _, _ := l.Finish(); text != "" {
+			if !s.b.Empty() {
+				e.lineBreak(s, true)
+			}
+			s.b.Append([]byte(text), true)
+			// What follows in the note starts a line of its own.
+			e.lineBreak(s, true)
+			s.fresh = true
+		}
+	}
+	e.rekey(t.id, s.id)
 }

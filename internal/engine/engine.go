@@ -193,6 +193,9 @@ type frame struct {
 	// whose waiting label it does not take; resume is that block's sink.
 	outOfLine bool
 	resume    *sink
+	// inNote: a table read inside a note, whose text it joins as lines
+	// (rule 8); resume is the note's sink.
+	inNote bool
 	// scoped: the element's blocks follow another block (see follow);
 	// it pushed that block's id on Engine.scopes.
 	scoped bool
@@ -673,6 +676,22 @@ func (e *Engine) StartElement(r *xmlread.Reader, el *xmlread.Element) {
 				e.lineBreak(s, false)
 			}
 		}
+		return
+	}
+	if e.cur != nil && rule.Split && noteRule(rule) && (e.cur.kind == skBlock || e.cur.kind == skHeading || e.cur.kind == skItem) {
+		// A footnote written in a block's text ("split") follows that
+		// block and does not cut it (core's rule 9).
+		id := e.cur.id
+		f.resume, e.cur, f.outOfLine = e.cur, nil, true
+		e.hold(f, id)
+		e.startRule(f, el)
+		return
+	}
+	if e.cur != nil && rule.As == profile.AsTable && e.cur.kind == skBlock && e.noteSink(e.cur) {
+		// A table in a note is read as a table, then written into the
+		// note's text as lines (rule 8): the note is not cut.
+		f.resume, e.cur, f.suspended, f.inNote = e.cur, nil, true, true
+		e.startRule(f, el)
 		return
 	}
 	if e.cur != nil && rule.As == profile.AsImage && e.cur.kind == skBlock && e.noteSink(e.cur) {
@@ -2613,7 +2632,9 @@ func (e *Engine) endRule(f *frame, end int64) blockRef {
 			}
 		}
 		e.flushStray()
-		if t := f.table; t != nil {
+		if t := f.table; t != nil && f.inNote {
+			e.tableInNote(f, t, end)
+		} else if t != nil {
 			if b, ok := t.block(e, f.start, end); ok {
 				f.ref = e.add(b, f, true)
 				e.placed(t.id, f.ref)

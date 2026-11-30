@@ -58,8 +58,9 @@ them); a reader that wants one body can ignore the parts.
 | `front-stub` of a sub-article | content of its part: `article-title` a level-1 heading, contributors as paragraphs with their names, ids, dates and permissions as paragraphs (`jats.field`) |
 
 A `p` may hold a `fig`, `table-wrap`, `disp-formula`, `disp-quote`,
-`boxed-text`, `fn` and the like. Their rules have `"split": true`: the
-paragraph ends there, the nested element is read as it is outside a
+`boxed-text`, `fn` and the like. Their rules have `"split": true`: an
+`fn` follows the paragraph, which it does not cut (core's rule 9); for
+the others the paragraph ends there, the nested element is read as it is outside a
 paragraph (its `label` the marker of its first block), and text after it
 is a new paragraph. A list in a `p` is still joined into the paragraph,
 one item per line with its label.

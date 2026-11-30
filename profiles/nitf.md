@@ -30,7 +30,7 @@ stays generic, as does NITF without its root (`TestNitfSelection`).
 | `ul`, `ol`, `li` | Lists |
 | `dl`, `dt`, `dd` | A list, an item each, `nitf.element=dt` / `dd` |
 | `pre` | A code block |
-| `fn` | A footnote block; met inside a paragraph it splits it there (`split`) |
+| `fn` | A footnote block; met inside a paragraph it follows the paragraph, which it does not cut (core's rule 9) |
 | `hr`, `br` | A line break |
 | `media` | Transparent; `@media-type`, `@style` mark its blocks |
 | `media-reference` | An image: `@source` its address, `@alternate-text` its alt and text; `@mime-type`, `@height`, `@width`, `@units`, `@name`, `@data-location`, `@coding`, `@time`, `@time-unit-of-measure`, `@outcue`, `@source-credit`, `@copyright` in `Attrs` under their own names |

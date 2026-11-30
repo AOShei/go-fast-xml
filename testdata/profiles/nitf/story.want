@@ -48,9 +48,8 @@ caption anchor_parent=ex.2012.0001: Arrivals
 table anchor_parent=ex.2012.0001
   Ship | Time  <<tr><th>Ship</th><th>Tim
   Ada | 09:00  <<tr><td>Ada</td><td>09:0
-paragraph anchor_parent=ex.2012.0001: Text
+paragraph anchor_parent=ex.2012.0001: Text ends.
 footnote #f1: A note.
-paragraph anchor_parent=ex.2012.0001: ends.
 paragraph anchor_parent=ex.2012.0001 nitf.field=tagline: Ann Writer reported from Portsmouth.
 note idsrc=ex name=person stored=custom_property value=p1: Ann Writer
 note name=story.date norm=20121001 stored=custom_property: Oct. 1

@@ -18,7 +18,9 @@ func TestNitfCensus(t *testing.T) { jatsCensus(t, "xml-nitf") }
 
 // nitfCase: pubmedPrep removes the name column and attribute rows of the
 // name and value tables (the head), which are not character data.
-var nitfCase = &jatsOracleCase{profile: "nitf", format: "xml-nitf", prep: pubmedPrep}
+var nitfCase = &jatsOracleCase{profile: "nitf", format: "xml-nitf", prep: pubmedPrep,
+	// A footnote follows the paragraph it stands in (core's rule 9).
+	follows: map[string]string{"fn": "footnote"}}
 
 func TestNitfCorpus(t *testing.T) { nitfCase.run(t) }
 
@@ -85,14 +87,18 @@ func newsOracles(t *testing.T, c *jatsOracleCase, wantReordered int) {
 		}
 		// encoding/xml knows "utf8" (a label of the WHATWG Encoding
 		// standard, which the extractor accepts) only as "UTF-8".
-		src, err := c.sourceText(utf8LabelRE.ReplaceAll(data, []byte(`${1}UTF-8`)), used)
+		src, notes, err := c.sourceNotes(utf8LabelRE.ReplaceAll(data, []byte(`${1}UTF-8`)), used)
 		if err != nil {
 			t.Fatalf("%s: encoding/xml: %v", path, err)
 		}
 		if c.prep != nil {
 			c.prep(doc)
 		}
-		got := jatsDocText(doc)
+		got, missing := withoutNotes(jatsDocText(doc), notes)
+		if len(missing) > 0 && fails < 10 {
+			fails++
+			t.Errorf("%s: (a) notes not in the document: %q", filepath.Base(path), missing)
+		}
 		if got != src {
 			got, src = jatsNumberRE.ReplaceAllString(got, ""), jatsNumberRE.ReplaceAllString(src, "")
 		}

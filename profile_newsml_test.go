@@ -11,7 +11,9 @@ import (
 
 func TestNewsmlCensus(t *testing.T) { jatsCensus(t, "xml-newsml") }
 
-var newsmlCase = &jatsOracleCase{profile: "newsml-g2", format: "xml-newsml", prep: pubmedPrep}
+var newsmlCase = &jatsOracleCase{profile: "newsml-g2", format: "xml-newsml", prep: pubmedPrep,
+	// A footnote follows the paragraph it stands in (core's rule 9).
+	follows: map[string]string{"fn": "footnote"}}
 
 func TestNewsmlCorpus(t *testing.T) { newsmlCase.run(t) }
 

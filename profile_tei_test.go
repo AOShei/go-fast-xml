@@ -22,9 +22,8 @@ paragraph:That is the question. #l2
 note:12 ^a1s2
 paragraph:One line ^a1s2
 paragraph:Two line ^a1s2
-paragraph:The 13 teh the end #p1
+paragraph:The 13 teh the end. #p1
 footnote(a):A note. ^p1
-paragraph:. #p1
 list_item1(1.):First ^a1s2
 list_item1(2.):Second ^a1s2
 table: ^a1s2
@@ -48,8 +47,8 @@ note:the
 	if pb := bs[6]; pb.Attrs[gofastcore.AttrNoteType] != gofastcore.NoteAttribute || pb.Attrs[AttrAttribute] != "n" || pb.Attrs["tei.milestone"] != "pb" {
 		t.Errorf("pb %+v", pb)
 	}
-	if tb := bs[14].Table; tb == nil || mustJSON(tb.Rows) != `[["H"],["v"]]` || tb.HeaderRows != 1 {
-		t.Errorf("table %+v", bs[14])
+	if tb := bs[13].Table; tb == nil || mustJSON(tb.Rows) != `[["H"],["v"]]` || tb.HeaderRows != 1 {
+		t.Errorf("table %+v", bs[13])
 	}
 	st := doc.Parts[len(doc.Parts)-1].Blocks
 	if st[0].Attrs["tei.milestone"] != "pb" || st[1].Attrs["tei.choice"] != "sic" || st[2].Attrs["tei.choice"] != "corr" {
@@ -79,6 +78,10 @@ var teiCase = &jatsOracleCase{profile: "tei", format: "xml-tei", skip: map[strin
 	// The rules for ab/pb, note/pb, item/pb and quote/pb are not met in
 	// the dev set.
 	"p/pb": "n", "l/pb": "n", "head/pb": "n", "stage/pb": "n", "p/milestone": "n", "stage/milestone": "n",
+}, follows: map[string]string{
+	// A footnote follows the block it stands in (core's rule 9); a note
+	// read inline (person/note) is taken out of both sides the same way.
+	"note": "footnote",
 }}
 
 func TestTeiCorpus(t *testing.T) { teiCase.run(t) }

@@ -19,6 +19,8 @@ const rule8Rules = `"rules": [
 	{"match": "ann", "as": "note", "type": "comment"},
 	{"match": "x", "as": "note", "type": "attribute", "value": {"attr": "href"}},
 	{"match": "img", "as": "image", "id": {"attr": "src"}},
+	{"match": "sfn", "as": "block", "kind": "footnote", "split": true, "marker": {"attr": "n"}},
+	{"match": "ul", "as": "list"}, {"match": "li", "as": "item"},
 	{"match": "t", "as": "table"}, {"match": "tr", "as": "row"}, {"match": "td", "as": "cell"}]}`
 
 func rule8Extract(t *testing.T, src string) []string {
@@ -83,5 +85,33 @@ func TestRule8NoText(t *testing.T) {
 	want := "paragraph:Title text\nfootnote(4):Hist.\nparagraph:Next.\n"
 	if got[0] != want {
 		t.Errorf("got\n%s\nwant\n%s", got[0], want)
+	}
+}
+
+// TestRule9Split: a footnote written in a block's text with "split"
+// (TEI note, DITA fn, DocBook footnote, JATS fn) follows the paragraph,
+// heading or list item it stands in, and does not cut it (go-fast-core's
+// rule 9); notes in one block follow it in reading order.
+func TestRule9Split(t *testing.T) {
+	got := rule8Extract(t, `<doc><h>Head<sfn n="1">On head.</sfn>ing</h>`+
+		`<p>One<sfn n="2">First.</sfn> two<sfn n="3">Second.</sfn> three.</p>`+
+		`<ul><li>Item<sfn n="4">On item.</sfn> text</li></ul><p>Next.</p></doc>`)
+	want := "heading1:Heading\nfootnote(1):On head.\nparagraph:One two three.\nfootnote(2):First.\nfootnote(3):Second.\n" +
+		"list_item1:Item text\nfootnote(4):On item.\nparagraph:Next.\n"
+	if got[0] != want {
+		t.Errorf("got\n%s\nwant\n%s", got[0], want)
+	}
+}
+
+// TestRule8TableInNote: a table in a note is part of the note's text, as
+// lines (blocktext's Lines.AddTable: rows on lines, cells by tabs, a line
+// break in a cell a space); the note is not cut, and a footnote in one
+// of its cells follows the note.
+func TestRule8TableInNote(t *testing.T) {
+	got := rule8Extract(t, `<doc><ann><p>Before.</p><t><tr><td>a</td><td>b<p>c</p></td></tr>`+
+		`<tr><td>d<fn n="9">Cell note.</fn></td><td>e</td></tr></t>After text.</ann><p>Next.</p></doc>`)
+	want := "note:Before.\na\tb c\nd\te\nAfter text.\nfootnote(9):Cell note.\nparagraph:Next.\n"
+	if got[0] != want {
+		t.Errorf("got\n%q\nwant\n%q", got[0], want)
 	}
 }
