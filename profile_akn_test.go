@@ -111,11 +111,13 @@ type aknOracleSpec struct {
 	// i.e. of the document element under the root when rootDepth is 2).
 	skip map[string]string
 	// outOfLine: elements read with "out_of_line": met inside a block,
-	// their text comes before that block's.
+	// their text comes after that block's (after the piece of it a split
+	// ends; in a label waiting for its block, after that block's), and
+	// inside a cell after the table's.
 	outOfLine map[string]bool
-	// blocks: elements that open a block (the outermost one is where an
-	// out-of-line note's text goes); cells: inside them notes stay inline.
-	blocks, cells map[string]bool
+	// blocks: elements that open a block; cells: table cells; tables:
+	// the elements of tables whose cells' notes follow them.
+	blocks, cells, tables map[string]bool
 	// labels: elements read as "label"; items: elements read as "item";
 	// closers: lists and tables, which end the block of an item.
 	labels, items, closers map[string]bool
@@ -191,8 +193,8 @@ func (s *aknOracleSpec) skipped(stack []string) (string, bool) {
 }
 
 // sourceText is the file's character data in order, white space removed,
-// skipped elements left out, out-of-line notes moved before the block
-// they stand in.
+// skipped elements left out, out-of-line notes moved after the block they
+// stand in, or the block their label marks (after the table, in a cell).
 func (s *aknOracleSpec) sourceText(data []byte, used map[string]bool) (string, error) {
 	d := xml.NewDecoder(bytes.NewReader(data))
 	d.Strict = false
@@ -201,9 +203,14 @@ func (s *aknOracleSpec) sourceText(data []byte, used map[string]bool) (string, e
 	skip, cellDepth := 0, 0
 	blockAt, blockDepth, labelAt, labelCont, labelDepth := -1, 0, -1, 0, 0
 	inItem, itemText, anyLabel := false, false, 0
-	noteDepth := 0
+	noteDepth, noteInCell, tableDepth := 0, false, 0
 	splitDepth, splitBlock := 0, 0
-	var b, note []byte
+	var b, note, pend, tpend []byte
+	// endBlock writes the notes of the block that ends.
+	endBlock := func() {
+		b = append(b, pend...)
+		pend = pend[:0]
+	}
 	for {
 		tok, err := d.Token()
 		if err == io.EOF {
@@ -240,8 +247,11 @@ func (s *aknOracleSpec) sourceText(data []byte, used map[string]bool) (string, e
 			if s.cells[name] {
 				cellDepth++
 			}
-			if s.outOfLine[name] && (blockAt >= 0 || labelDepth > 0) && cellDepth == 0 {
-				noteDepth = 1
+			if s.tables[name] {
+				tableDepth++
+			}
+			if s.outOfLine[name] && (cellDepth > 0 || blockAt >= 0 || labelDepth > 0) {
+				noteDepth, noteInCell = 1, cellDepth > 0
 				note = note[:0]
 				continue
 			}
@@ -270,19 +280,25 @@ func (s *aknOracleSpec) sourceText(data []byte, used map[string]bool) (string, e
 				// second block once it has text.
 				switch {
 				case s.closers[name]:
+					endBlock()
 					blockAt, inItem = -1, false
 				case s.blocks[name] && itemText:
+					endBlock()
 					blockAt, blockDepth, inItem = len(b), len(stack), false
 				}
 			}
 			if s.splits[name] && blockAt >= 0 && cellDepth == 0 && !inItem && splitDepth == 0 {
 				// The block ends here; what follows the table in its
 				// element starts another.
+				endBlock()
 				splitDepth, splitBlock, blockAt = len(stack), blockDepth, -1
 			}
 			if s.labels[name] && blockAt < 0 && cellDepth == 0 {
-				// A label waits for the block it marks, before which
-				// the notes of that block come.
+				// A label waits for the block it marks. One already
+				// waiting is a block of its own, which its notes follow.
+				if labelAt >= 0 {
+					endBlock()
+				}
 				labelAt, labelCont, labelDepth = len(b), len(stack)-1, len(stack)
 			} else if s.blocks[name] && blockAt < 0 && cellDepth == 0 {
 				blockAt, blockDepth = len(b), len(stack)
@@ -302,17 +318,22 @@ func (s *aknOracleSpec) sourceText(data []byte, used map[string]bool) (string, e
 			case noteDepth > 0:
 				noteDepth--
 				if noteDepth == 0 {
-					at := &blockAt
-					if blockAt < 0 {
-						at = &labelAt
+					if noteInCell {
+						tpend = append(tpend, note...)
+					} else {
+						pend = append(pend, note...) // after the block, or the block a label marks
 					}
-					b = append(b[:*at], append(append([]byte(nil), note...), b[*at:]...)...)
-					*at += len(note)
 				}
 				continue
 			}
 			if s.cells[name] {
 				cellDepth--
+			}
+			if s.tables[name] {
+				if tableDepth--; tableDepth == 0 {
+					b = append(b, tpend...)
+					tpend = tpend[:0]
+				}
 			}
 			if splitDepth > 0 && len(stack)+1 == splitDepth {
 				splitDepth = 0
@@ -321,6 +342,7 @@ func (s *aknOracleSpec) sourceText(data []byte, used map[string]bool) (string, e
 				}
 			}
 			if blockAt >= 0 && len(stack)+1 == blockDepth {
+				endBlock()
 				blockAt = -1
 			}
 			if labelDepth > 0 && len(stack)+1 == labelDepth {
@@ -330,6 +352,9 @@ func (s *aknOracleSpec) sourceText(data []byte, used map[string]bool) (string, e
 				anyLabel = 0
 			}
 			if labelAt >= 0 && len(stack) < labelCont {
+				// The label's container ends with no block: the label is
+				// a block of its own, which its notes follow.
+				endBlock()
 				labelAt = -1
 			}
 		case xml.CharData:
@@ -495,6 +520,7 @@ var aknSpec = &aknOracleSpec{
 	closers:    map[string]bool{"blockList": true, "ul": true, "ol": true, "toc": true, "table": true, "html:table": true},
 	splits:     map[string]bool{"table": true, "html:table": true, "img": true, "html:img": true},
 	cells:      map[string]bool{"td": true, "th": true, "html:td": true, "html:th": true},
+	tables:     map[string]bool{"table": true, "html:table": true},
 	attrMarker: map[gofastcore.Kind]bool{gofastcore.KindFootnote: true},
 }
 
@@ -536,8 +562,8 @@ paragraph:Be it enacted by Parliament:
 [body body]
 heading2(Part 1):General
 heading3(1.):Definitions
-footnote(1):As amended in 2026.
 paragraph((1)):In this Act the following terms apply.
+footnote(1):As amended in 2026.
 paragraph((2)):The terms are:
 list_item1((a)):apple, and
 list_item1((b)):pear.

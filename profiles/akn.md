@@ -42,8 +42,10 @@ With the work's `Extra["akn.work.this"]` (or the expression's) that is an
 Akoma Ntoso reference: `/akn/xx/act/2026/1/eng@/!main~art_1__para_1`. The
 `Marker` holds the number as printed (`Art. 1`, `(2)`, `(a)`).
 
-A footnote (`authorialNote`) is a block before the paragraph it stands in;
-the paragraph's text is its element's text without the note.
+A footnote (`authorialNote`) is a block after the paragraph it stands in
+(after the block its `num` marks, for one in a `num`), and after the table
+for one in a cell; the paragraph's or the cell's text is its element's text
+without the note.
 
 ## Left to generic reading
 

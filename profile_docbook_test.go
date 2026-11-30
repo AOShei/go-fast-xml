@@ -109,6 +109,10 @@ var docbookCase = &jatsOracleCase{profile: "docbook", format: "xml-docbook", ski
 	"articleinfo/copyright": "metadata", "articleinfo/revhistory": "metadata",
 	// Index terms are stored data (custom_xml), not body text.
 	"indexterm": "stored",
+}, follows: map[string]string{
+	// Comments follow the paragraph they stand in; a footnote in a cell
+	// follows the table (and elsewhere is a block where it stands).
+	"remark": "comment", "annotation": "comment", "footnote": "footnote",
 }}
 
 func TestDocbookCorpus(t *testing.T) { docbookCase.run(t) }

@@ -48,7 +48,7 @@ the two disagree.
 | `footnote` | footnote; inside a `para` it ends the paragraph there (`split`), and text after it is a new paragraph |
 | `biblioentry`, `bibliomixed` | footnote, anchor = id, the entry's fields set off by spaces |
 | `indexterm` | **stored**: a block in the stored part, `stored=custom_xml`, text `primary secondary ...`; not body text |
-| `remark`, `annotation` | `note`, type `comment` |
+| `remark`, `annotation` | `note`, type `comment`; inside a paragraph, a note after it. An image in an `annotation` follows the note, whose text stays one block |
 | `xi:include` | paragraph whose text is the `href` (`Attrs["attribute"]=href`, `db.xpointer`); nothing is fetched |
 | `xref` | link span to `linkend`, and a record in the stored part (`custom_property`, `href`) so that an `xref` with no text of its own is kept |
 | `link`, `ulink`, `olink`, `biblioref`, `footnoteref`, `firstterm@linkend`, `glossterm@linkend` | link spans |

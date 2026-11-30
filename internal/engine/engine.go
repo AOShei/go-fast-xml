@@ -95,9 +95,12 @@ type structLevel struct{ open, items bool }
 type sink struct {
 	// gen counts the sink's uses: a frame holding a sink that has since
 	// been finished and reused for another block sees another gen.
-	gen      uint64
-	kind     sinkKind
-	b        generic.Builder
+	gen  uint64
+	kind sinkKind
+	b    generic.Builder
+	// id names this use of the sink, for the blocks that follow its
+	// block (see follow).
+	id       uint64
 	opened   int // spans opened in the block's text, bounded
 	after    []gofastcore.Block
 	marker   string
@@ -190,6 +193,9 @@ type frame struct {
 	// whose waiting label it does not take; resume is that block's sink.
 	outOfLine bool
 	resume    *sink
+	// scoped: the element's blocks follow another block (see follow);
+	// it pushed that block's id on Engine.scopes.
+	scoped bool
 	// labelFresh: a label read inline at the start of a line.
 	labelFresh bool
 
@@ -309,6 +315,9 @@ type labelAt struct {
 	depth int
 	start int64
 	end   int64
+	// id is the label's sink's: the notes in the label follow the block
+	// the label marks.
+	id uint64
 }
 
 // Engine is the profile consumer. It implements xmlread.Handler.
@@ -316,6 +325,12 @@ type Engine struct {
 	p    *profile.Profile
 	out  *generic.Out
 	opts Options
+	// Blocks that follow another block (core's rule 8, and a note after
+	// the paragraph it stands in): see follow and order.
+	nextID  uint64
+	scopes  []uint64
+	follows []followRec
+	waitFor map[uint64][]int
 	// Meta collects the metadata the rules give.
 	Meta gofastcore.Metadata
 	// extra collects the values of each Metadata.Extra key, joined as
@@ -455,6 +470,8 @@ func (e *Engine) getSink(kind sinkKind, start int64) *sink {
 		s = &sink{}
 	}
 	s.reset(kind, start)
+	e.nextID++
+	s.id = e.nextID
 	return s
 }
 
@@ -658,6 +675,14 @@ func (e *Engine) StartElement(r *xmlread.Reader, el *xmlread.Element) {
 		}
 		return
 	}
+	if e.cur != nil && rule.As == profile.AsImage && e.cur.kind == skBlock && e.noteSink(e.cur) {
+		// An image in a note follows the note, whose text stays one
+		// block (rule 8): read on its own, the note's text not cut.
+		f.resume, e.cur, f.suspended = e.cur, nil, true
+		e.hold(f, f.resume.id)
+		e.startRule(f, el)
+		return
+	}
 	if e.cur != nil && (rule.As == profile.AsPart ||
 		(rule.As == profile.AsTable || rule.As == profile.AsImage || rule.Split) && e.cur.kind == skBlock) && e.breakOpen(el.Start) {
 		// The open block is finished; the part (or a table, an image or
@@ -670,12 +695,31 @@ func (e *Engine) StartElement(r *xmlread.Reader, el *xmlread.Element) {
 		return
 	}
 	if rule.OutOfLine && e.cur != nil && (e.cur.kind == skBlock || e.cur.kind == skHeading || e.cur.kind == skItem || e.inLabel()) {
-		// An out-of-line note: a block of its own, made where it ends
-		// (before the block it stands in, which is made at its end);
-		// the open block goes on after it.
+		// An out-of-line note: a block of its own, which follows the
+		// block it stands in; the open block goes on after it.
+		id := e.cur.id // in a label, the label's: see labelAt
 		f.resume, e.cur, f.outOfLine = e.cur, nil, true
+		e.hold(f, id)
 		e.startRule(f, el)
 		return
+	}
+	if e.cur != nil && noteRule(rule) && rule.As != profile.AsLabel &&
+		(e.cur.kind == skCell || rule.As == profile.AsNote && (e.cur.kind == skBlock || e.cur.kind == skHeading)) {
+		// A note in a cell follows the table, and a note rule's element
+		// in a paragraph or a heading follows that block (rule 8): a
+		// block of its own, not text of the block it stands in.
+		id := e.cur.id
+		if e.cur.kind == skCell {
+			id = e.cellTable(e.cur)
+		}
+		f.resume, e.cur, f.outOfLine = e.cur, nil, true
+		e.hold(f, id)
+		e.startRule(f, el)
+		return
+	}
+	if e.cur != nil && e.cur.kind == skCell && rule.As == profile.AsImage {
+		// An image in a cell follows the table (rule 8).
+		e.hold(f, e.cellTable(e.cur))
 	}
 	if rule.As == profile.AsCell && rule.Column > 0 && e.cur != nil {
 		if row := e.rowFrame(); row != nil && row.sink == e.cur {
@@ -1584,6 +1628,7 @@ func (e *Engine) add(b gofastcore.Block, f *frame, own bool) blockRef {
 	if e.out.Stopped {
 		return blockRef{}
 	}
+	var marked uint64 // the label this block takes, whose notes follow it
 	if e.label != nil && b.Kind != gofastcore.KindNote && !(own && f != nil && f.outOfLine) {
 		// A waiting label marks this block; one that cannot be its
 		// marker (the block has one, or is a table or image) is a block
@@ -1591,7 +1636,7 @@ func (e *Engine) add(b gofastcore.Block, f *frame, own bool) blockRef {
 		if b.Marker != "" || b.Kind == gofastcore.KindTable || b.Kind == gofastcore.KindImage {
 			e.flushLabel()
 		} else {
-			b.Marker = e.label.text
+			b.Marker, marked = e.label.text, e.label.id
 			e.label = nil
 		}
 	}
@@ -1680,6 +1725,10 @@ func (e *Engine) add(b gofastcore.Block, f *frame, own bool) blockRef {
 	}
 	e.out.Append(b)
 	ref := blockRef{e.out.Part, len(e.out.Part.Blocks) - 1}
+	if n := len(e.scopes); n > 0 {
+		e.follow(ref, e.scopes[n-1])
+	}
+	e.placed(marked, ref)
 	if e.docs && b.Attrs[gofastcore.AttrStored] == "" {
 		e.noteBlock(ref, b.Kind == gofastcore.KindHeading)
 	}
@@ -1754,6 +1803,10 @@ func (e *Engine) finishSink(s *sink, f *frame, kind gofastcore.Kind, origin gofa
 		}
 		e.kindAttrs(&b, f)
 		ref = e.add(b, f, origin == gofastcore.OriginNative)
+		e.placed(s.id, ref)
+	} else if n := len(e.scopes); n > 0 {
+		// No block: what was to follow it follows what it would have.
+		e.rekey(s.id, e.scopes[n-1])
 	}
 	for _, b := range s.after {
 		e.add(b, f, false)
@@ -2018,6 +2071,7 @@ func (e *Engine) piece(s *sink, f *frame, kind gofastcore.Kind, origin gofastcor
 		}
 		e.kindAttrs(&b, f)
 		r := e.add(b, f, s.pieces == 0)
+		e.placed(s.id, r)
 		if s.pieces == 0 && f != nil {
 			f.ref = r
 		}
@@ -2142,6 +2196,7 @@ func (e *Engine) EndElement(r *xmlread.Reader, el *xmlread.Element, start, end i
 	if e.label != nil && e.label.depth >= n-1 {
 		e.flushLabel() // a label whose container ends with no block after it
 	}
+	e.release(f)
 	if f.suspended || f.outOfLine {
 		e.cur = f.resume
 	}
@@ -2508,9 +2563,12 @@ func (e *Engine) endRule(f *frame, end int64) blockRef {
 		}
 	case profile.AsLabel:
 		s := e.closeSink(f)
-		text := s.b.String()
+		text, id := s.b.String(), s.id
 		e.keepAfter(s, f)
 		e.putSink(s)
+		if o := e.cur; o != nil && o.kind != skCapture && o.kind != skStray {
+			e.rekey(id, o.id) // the label's notes follow the block it marks
+		}
 		if text == "" {
 			break
 		}
@@ -2523,7 +2581,7 @@ func (e *Engine) endRule(f *frame, end int64) blockRef {
 			break
 		}
 		e.flushLabel()
-		e.label = &labelAt{text: text, depth: len(e.frames) - 2, start: f.start, end: end}
+		e.label = &labelAt{text: text, depth: len(e.frames) - 2, start: f.start, end: end, id: id}
 	case profile.AsCell:
 		if f.sink != nil {
 			s := e.closeSink(f)
@@ -2532,9 +2590,7 @@ func (e *Engine) endRule(f *frame, end int64) blockRef {
 			} else if t != nil {
 				t.endCell(s.b.String(), s.href)
 			}
-			for _, b := range s.after {
-				e.add(b, f, false)
-			}
+			e.afterTable(s, f)
 			e.putSink(s)
 		}
 	case profile.AsRow:
@@ -2560,6 +2616,7 @@ func (e *Engine) endRule(f *frame, end int64) blockRef {
 		if t := f.table; t != nil {
 			if b, ok := t.block(e, f.start, end); ok {
 				f.ref = e.add(b, f, true)
+				e.placed(t.id, f.ref)
 				if r.Pairs != "" {
 					f.secFirst = f.ref // where its children are linked
 				}
@@ -2574,7 +2631,7 @@ func (e *Engine) endRule(f *frame, end int64) blockRef {
 		if t := f.table; t != nil {
 			e.flushStray()
 			if b, ok := t.block(e, f.start, end); ok {
-				e.add(b, f, false)
+				e.placed(t.id, e.add(b, f, false))
 			}
 		}
 	case profile.AsImage:
@@ -2666,6 +2723,7 @@ func (e *Engine) holdDuplicate(f *frame, s *sink, kind gofastcore.Kind, end int6
 	if p == nil || text == "" {
 		if text != "" {
 			f.ref = e.add(b, f, true)
+			e.placed(s.id, f.ref)
 		}
 		return
 	}
@@ -2733,8 +2791,8 @@ func (e *Engine) flushLabel() {
 		e.within = l.depth + 1
 		defer func() { e.within = 0 }()
 	}
-	e.add(gofastcore.Block{Kind: gofastcore.KindParagraph, Text: l.text,
-		Loc: gofastcore.Location{Offset: l.start, Length: max(l.end-l.start, 0)}}, f, false)
+	e.placed(l.id, e.add(gofastcore.Block{Kind: gofastcore.KindParagraph, Text: l.text,
+		Loc: gofastcore.Location{Offset: l.start, Length: max(l.end-l.start, 0)}}, f, false))
 }
 
 // metadata sets a metadata field.
@@ -2858,6 +2916,7 @@ func (e *Engine) Finish(end int64) {
 	e.flushStray()
 	e.flushLabel()
 	e.flushExtra()
+	e.order()
 }
 
 // Counts returns the control characters removed in

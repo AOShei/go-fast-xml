@@ -79,7 +79,10 @@ var ditaCase = &jatsOracleCase{profile: "dita", format: "xml-dita", skip: map[st
 	"indexterm": "stored",
 	// Metadata of the prolog and of a map's topicmeta.
 	"keywords/keyword": "Metadata.Keywords", "prodinfo": "metadata", "topicmeta/author": "Metadata.Authors",
-}, prep: ditaPrep}
+}, prep: ditaPrep, follows: map[string]string{
+	// A comment, a note of its own after the paragraph it stands in.
+	"draft-comment": "comment",
+}}
 
 // ditaPrep takes out of the oracles what a map's references take from
 // their attributes: the Marker (href or navtitle) and, for a reference
