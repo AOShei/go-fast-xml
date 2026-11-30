@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.6.1 (2026-11-30)
+
+- **go-fast-core v0.1.29** (was v0.1.27): `blocktext`'s `Append` cleans
+  a run of words at once, which is faster beyond ASCII. The output is the
+  same for every dev file (profiles and generic, spans off and on), and
+  every held-out count is the same. Over the 9,335 dev files with
+  profiles, 133.19–133.23 instructions per byte become 132.19–132.28
+  with spans off, and 134.06–134.27 become 132.98–133.13 with spans on;
+  read generically, 118.21–118.55 become 115.62–117.37, within the spread
+  of the runs. By collection, from −4.3 % (`xml-dila`) and −2.2 %
+  (`xml-ted`) to +1.6 % (`xml-docbook`). Core v0.1.28 is skipped: its
+  `Append` took time in the square of a paragraph's length when the
+  paragraph held a character cleaning removes, such as `&#128;` (a
+  112 KB paragraph took 0.84 s); v0.1.29 reads such a run a word at a
+  time, and its time is linear.
+
 ## v0.6.0 (2026-11-29)
 
 - **The text of a block is built by go-fast-core's `blocktext`** (core
