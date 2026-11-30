@@ -1,5 +1,22 @@
 # Changelog
 
+## v0.6.2 (2026-11-30)
+
+- **go-fast-core v0.1.31** (was v0.1.30): the text given to `blocktext`'s
+  `Append` no longer escapes to the heap, as it did from v0.1.29. Six of
+  this library's calls convert a string to bytes for `Append` (a list
+  item's marker, the tab between cells, an item's `value`, a label that
+  becomes a block's text, and block text the generic reader takes back
+  into a paragraph); short ones stay on the stack again. The
+  output is the same for every dev file (profiles and generic, spans off
+  and on), and every held-out count is the same. Allocations over the
+  9,335 dev files: with profiles and spans off, 21,599,831 on v0.6.1
+  become 21,579,367 (v0.6.0: 21,585,056); with spans on, 21,846,473
+  become 21,825,984 (v0.6.0: 21,831,683); read generically, 25,915,609
+  become 25,875,885 (v0.6.0: 26,005,234). Instructions per byte with
+  profiles, 132.22–132.39 become 132.09–132.18 with spans off and
+  132.99–133.13 become 132.87–133.10 with spans on.
+
 ## v0.6.1 (2026-11-30)
 
 - **go-fast-core v0.1.30** (was v0.1.27): `blocktext`'s `Append` cleans
