@@ -54,7 +54,7 @@ gofastxml [flags] file-or-directory...
 
 A directory stands for the files in it and below it whose names end in `.xml`, `.dita`, `.ditamap`, `.docbook`, `.tei`, `.rss`, `.atom`, `.xlf`, `.xliff`, `.sdlxliff`, `.mxliff`, `.mqxliff` or `.tmx` (in any case). A file named on the command line is read whatever its name. With one input the JSON is indented; with several, each document is one line. Documents go to standard output; warnings of severity error go to standard error; the exit status is 1 if any input could not be read, 2 for a usage error.
 
-The render flags are the series' shared ones (`COMMAND_FLAGS.md`), defined by core's `AddRenderFlags`, and affect Markdown and text only; JSON always has everything. This library writes one stored kind, `markup_comment` (the file's comments), so `-stored=markup_comment` puts comments in the text.
+The render flags are the series' shared ones (go-fast-core's README, "Commands"), defined by core's `AddRenderFlags`, and affect Markdown and text only; JSON always has everything. This library writes one stored kind, `markup_comment` (the file's comments), so `-stored=markup_comment` puts comments in the text.
 
 `-profile` takes the name of a built-in profile, a profile file, or `none`; `-profiles` lists the built-in profiles (name and title); `-spans` sets `Options.Spans` (inline styles and links in the JSON); `-charset` sets `Extractor.Charset` for every input; `-attributes=false` sets `AttributesNone`; `-max-input-bytes`, `-max-decoded-bytes` and `-max-text-bytes` set core's limits (0 the default, -1 no limit); `-quiet` says nothing about files that were read; `-version` prints the version. `-draft-profile schema.xsd` writes a draft profile (to `-o` or standard output) and reads no document.
 

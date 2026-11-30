@@ -63,7 +63,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		cs         = flags.String("charset", "", "the encoding of every input, as a MIME charset label gives it (windows-1251, shift_jis), used whatever the XML declaration names; a byte order mark overrides it. A label naming no encoding decoded here is an error")
 		draftFrom  = flags.String("draft-profile", "", "read this XML Schema (XSD) and write a draft profile for a person to finish (to -o or standard output), then exit; includes and imports are read from disk only, nothing is fetched")
 	)
-	// The render flags shared by every go-fast command (COMMAND_FLAGS.md).
+	// The render flags shared by every go-fast command (go-fast-core's README, "Commands").
 	renderFlags := gofastcore.AddRenderFlags(flags)
 	flags.Lookup("stored").Usage += " (this library writes markup_comment, the file's <!-- --> comments)"
 	flags.Usage = func() {
