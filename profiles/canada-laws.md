@@ -36,7 +36,7 @@ external DTD is not read (`input.external_reference`).
 | `Heading` | heading of the level `@level` declares (1 to 5 in the corpus), anchor `lims:id`; `Label` is its `Marker`, `TitleText` its text |
 | `MarginalNote` | heading of level 6 (below every declared `Heading` level), anchor `lims:id`. As in `clml` (`P1group/Title`) a marginal note is a heading; it carries its provision's `canada.element`. Inside a `Heading` it is an out-of-line paragraph |
 | `GroupHeading`, `ScheduleFormHeading`, `Summary/TitleText`, `Recommendation/TitleText` | heading by nesting (`heading_base` 2: a schedule's heading is 2); `Label` the `Marker`; several `TitleText` of a schedule heading are separated by a space |
-| `ScheduleFormHeading/OriginatingRef`, `Heading/Note`, `Heading/HistoricalNote`, `MarginalNote/HistoricalNote` | paragraph out of line: a block just before the heading it stands in |
+| `ScheduleFormHeading/OriginatingRef`, `Heading/Note`, `Heading/HistoricalNote`, `MarginalNote/HistoricalNote` | paragraph out of line: a block just after the heading it stands in |
 | `HistoricalNote` | paragraph (`canada.element`), out of line inside a block; each `HistoricalNoteSubItem` is a line of it |
 | `Label` | the `Marker` of the next block; a section's number followed by a numbered subsection is a paragraph of its own (with the section's anchor) |
 | `FormulaTerm` | label (the `Marker` of its definition) |

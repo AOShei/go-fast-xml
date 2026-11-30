@@ -15,6 +15,8 @@ import (
 // with spans by attribute) or the CALS model (tgroup, colspec, spanspec,
 // thead, tbody, tfoot, row, entry).
 type table struct {
+	// id names the table for the blocks that follow it (see follow).
+	id uint64
 	// locs has one entry per row of rows: where the row's element is in
 	// the file and the anchor it carries, zero for a row no element of the
 	// file made (a header row the profile gives). locPending: the last
@@ -195,7 +197,8 @@ func (t *table) widen(n int) {
 }
 
 func newTable(e *Engine, model string) *table {
-	return &table{model: model, e: e}
+	e.nextID++
+	return &table{model: model, e: e, id: e.nextID}
 }
 
 // tableOf returns the table of the innermost open table element.
@@ -581,9 +584,7 @@ func (e *Engine) calsEnd(f *frame, start, end int64) {
 		if f.sink != nil {
 			s := e.closeSink(f)
 			t.endCell(s.b.String(), s.href)
-			for _, b := range s.after {
-				e.add(b, f, false)
-			}
+			e.afterTable(s, f)
 			e.putSink(s)
 		}
 	}

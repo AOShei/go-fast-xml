@@ -270,7 +270,7 @@ These attributes are not notes:
 
 ### Comments
 
-A comment is a `note` block marked `Attrs["stored"] = "markup_comment"`, as go-fast-html writes HTML comments, at its place. A comment inside a text element follows that element's paragraph. Line breaks in a comment are kept; its ends are trimmed. The renderers leave comments out unless `RenderOptions.Stored` (or `StoredKinds` with `markup_comment`) asks for them.
+A comment is a `note` block marked `Attrs["stored"] = "markup_comment"`, as go-fast-html writes HTML comments, at its place. A comment inside a text element follows that element's paragraph, and one in a table cell follows the table. Line breaks in a comment are kept; its ends are trimmed. The renderers leave comments out unless `RenderOptions.Stored` (or `StoredKinds` with `markup_comment`) asks for them.
 
 ### Metadata
 

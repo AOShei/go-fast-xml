@@ -28,9 +28,9 @@ func TestProfileNamespaceAliases(t *testing.T) {
 }
 
 // TestProfileOutOfLine: a footnote met inside a paragraph is a block of
-// its own, before the paragraph (made where the footnote ends), and the
-// paragraph keeps its waiting label and the rest of its text. In a cell
-// it stays in the cell.
+// its own, after the paragraph, and the paragraph keeps its waiting label
+// and the rest of its text. In a cell it is a block of its own after the
+// table (go-fast-core's rule 8): the cell's text is its own.
 func TestProfileOutOfLine(t *testing.T) {
 	prof := head("ool", `{"root": "doc"}`) + `"rules": [
 		{"match": "/doc", "as": "transparent"},
@@ -49,17 +49,18 @@ func TestProfileOutOfLine(t *testing.T) {
 	if err := doc.Validate(); err != nil {
 		t.Fatal(err)
 	}
-	wantBrief(t, doc, "footnote(1):Note one.\nSecond.\nparagraph((1)):Before after.\ntable:\n")
+	wantBrief(t, doc, "paragraph((1)):Before after.\nfootnote(1):Note one.\nSecond.\ntable:\nfootnote(2):inline\n")
 	bs := blocks(doc)
-	if bs[0].Loc.Anchor != "f1" || bs[1].Attrs[AttrAnchorParent] != "s1" {
-		t.Errorf("anchors %+v %+v", bs[0].Loc, bs[1].Attrs)
+	if bs[1].Loc.Anchor != "f1" || bs[0].Attrs[AttrAnchorParent] != "s1" {
+		t.Errorf("anchors %+v %+v", bs[1].Loc, bs[0].Attrs)
 	}
-	if c := bs[2].Table.Rows[0][0]; c != "In\ninline" {
+	if c := bs[2].Table.Rows[0][0]; c != "In" {
 		t.Errorf("cell %q", c)
 	}
 	// A label met inside a block that has text, a marker or a waiting
 	// label, or inside a cell, is text of the block (it was dropped);
-	// a note in a label is out of line too.
+	// a note in a label is out of line too, after the block the label
+	// marks.
 	src = `<doc><sec><num>(b)</num><p>Insert<sec><num>(4)</num><p>new text</p></sec></p>` +
 		`<num>c.<fn n="3">Note.</fn></num><p>After.</p>` +
 		`<t><tr><td><num>1.</num> cell</td></tr></t></sec></doc>`
@@ -67,7 +68,7 @@ func TestProfileOutOfLine(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	wantBrief(t, doc, "paragraph((b)):Insert (4)\nnew text\nfootnote(3):Note.\nparagraph(c.):After.\ntable:\n")
+	wantBrief(t, doc, "paragraph((b)):Insert (4)\nnew text\nparagraph(c.):After.\nfootnote(3):Note.\ntable:\n")
 	if c := blocks(doc)[3].Table.Rows[0][0]; c != "1. cell" {
 		t.Errorf("cell %q", c)
 	}

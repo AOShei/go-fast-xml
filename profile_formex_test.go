@@ -27,6 +27,7 @@ var formexSpec = &aknOracleSpec{
 	closers:    map[string]bool{"LIST": true, "DLIST": true, "TBL": true},
 	splits:     map[string]bool{"TBL": true, "INCL.ELEMENT": true},
 	cells:      map[string]bool{"CELL": true},
+	tables:     map[string]bool{"TBL": true},
 	attrMarker: map[gofastcore.Kind]bool{},
 	// Quotation marks written by code point ("value" with "codepoint").
 	attrChar: map[string]string{"QUOT.START": "CODE", "QUOT.END": "CODE"},
@@ -60,8 +61,8 @@ func TestFormexSample(t *testing.T) {
 		fmt.Fprintf(&b, "[%s %s]\n%s", p.Kind, p.Name, brief(p.Blocks))
 	}
 	want := `[body ]
-footnote:Text with EEA relevance.
 heading1:Regulation (EU) 2026/1 of 1 January 2026 on samples
+footnote:Text with EEA relevance.
 [chapter PREAMBLE]
 paragraph:THE EUROPEAN COMMISSION,
 paragraph:Having regard to the Treaty,
@@ -73,8 +74,8 @@ heading2:CHAPTER I
 paragraph:General provisions
 heading3:Article 1
 paragraph:Subject matter
-footnote:OJ L 1, 1.1.2026, p. 1.
 paragraph(1.):This Regulation lays down rules.
+footnote:OJ L 1, 1.1.2026, p. 1.
 paragraph(2.):It applies to:
 (a) apples;
 (b) pears.

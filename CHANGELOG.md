@@ -2,6 +2,46 @@
 
 ## v0.6.2 (2026-11-30)
 
+- **What stands in a block but is not its text follows it** (go-fast-core's
+  extractor rule 8, and the series' order of a note after the paragraph it
+  stands in):
+  - **an out-of-line footnote follows the paragraph or heading it stands
+    in** (Akoma Ntoso `authorialNote`, Canada's notes, Formex `NOTE`,
+    CLML); it came before. One in a label follows the block the label
+    marks, and one in an element with no text of its own (Canada's
+    `MarginalNote` in a `Heading`) follows what that element would have;
+  - **a table cell's text is its own paragraphs**: a footnote, a note, an
+    image, a comment or an attribute note in a cell follows the table. A
+    footnote's text was joined into the cell; images and comments came
+    before the table;
+  - **a `note` rule's element in a paragraph or heading** (DITA
+    `draft-comment`, DocBook `remark`) is a note after that block, not a
+    line of it; **an image in a note** follows the note, which stays one
+    block (it was cut around the image).
+
+  162 dev files change, all with profiles (the same with spans off and
+  on); generic reading is unchanged, and `Validate` passes on every
+  output. In 153 only the order changes: out-of-line notes after their
+  block in 90 Canada, 26 Formex and 11 Akoma Ntoso files, images after
+  their table in 2 patent and 1 JATS file, comments after their table in
+  23 XLIFF files. In the other 9:
+  - 65 Akoma Ntoso footnotes leave their cells (2 files) and 1 DocBook
+    footnote its cell;
+  - 2 DocBook `remark`s and 1 DITA `draft-comment` leave their paragraph,
+    and a DocBook `annotation` cut around its image is one note;
+  - in one Formex file, empty `NOTE` references in cells no longer write
+    a line break into the cell (`explosives\nshall` is `explosives shall`),
+    and the images in its cells follow their tables;
+  - in 2 XLIFF files, the `href` of an `external-file` in a `bin-unit`'s
+    cell, which was lost, is an attribute note after the table.
+
+  Dev counts: footnotes 4,990 become 5,056, attribute notes 250,321
+  become 250,323, comment notes 7 become 9; held-out: footnotes +3,
+  attribute notes +1; every other count and every warning is the same.
+  The blocks are put in order once the reading is over. With profiles,
+  132.13–132.21 instructions per byte become 132.34–132.40 with spans off
+  (132.82–133.32 and 133.08–133.13 with spans on, within the spread of
+  the runs), and allocations 21,579,375 become 21,586,513.
 - **go-fast-core v0.1.31** (was v0.1.30): the text given to `blocktext`'s
   `Append` no longer escapes to the heap, as it did from v0.1.29. Six of
   this library's calls convert a string to bytes for `Append` (a list

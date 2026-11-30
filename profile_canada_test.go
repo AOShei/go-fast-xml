@@ -37,6 +37,7 @@ var canadaSpec = &aknOracleSpec{
 	closers: map[string]bool{"List": true, "table": true, "RecentAmendments": true},
 	splits:  map[string]bool{"table": true, "Image": true},
 	cells:   map[string]bool{"entry": true, "AmendmentCitation": true, "AmendmentDate": true},
+	tables:  map[string]bool{"table": true, "RecentAmendments": true},
 }
 
 // canadaKind is the kind of a corpus file: its name's prefix.
@@ -175,8 +176,8 @@ paragraph(1):The following definitions apply in this Act.
 paragraph:sample means a thing listed in the Other Act. (échantillon)
 paragraph:2026, c. 7, s. 1
 2026, c. 9, s. 4
-paragraph:2026, c. 9, s. 5
 heading6:Rates
+paragraph:2026, c. 9, s. 5
 paragraph:2
 paragraph((1)):The rate is set out in the table to this section*.
 paragraph((a)):for apples, per kilogram; and
@@ -189,8 +190,8 @@ paragraph:where
 paragraph(A):is the weight; and
 paragraph((b)):for pears, par unit.
 paragraph:[Repealed, 2026, c. 9, s. 7]
-paragraph:(Section 2)
 heading2(SCHEDULE):Fruit
+paragraph:(Section 2)
 list_item1(1):Apples
 paragraph:Apple Board
 paragraph:Office des pommes

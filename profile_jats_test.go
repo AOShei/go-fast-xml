@@ -124,6 +124,12 @@ type jatsOracleCase struct {
 	// number and a full stop holds the file's own text, which oracle (a)
 	// keeps.
 	rawCells bool
+	// follows lists the elements, path as in skip, whose text is a block
+	// of its own that may follow the block (or table) it stands in rather
+	// than stand in its place (go-fast-core's rule 8: a note in a cell, a
+	// comment in a paragraph): oracle (a) takes their text out of both
+	// sides, and checks that each is in the document.
+	follows map[string]string
 }
 
 func (c *jatsOracleCase) skipped(stack []string) (string, bool) {
@@ -170,6 +176,13 @@ func pathMatch(m map[string]string, stack []string) (string, bool) {
 // skipped elements, white space removed. Entities the reader does not
 // define are left as written.
 func (c *jatsOracleCase) sourceText(data []byte, used map[string]bool) (string, error) {
+	s, _, err := c.sourceNotes(data, used)
+	return s, err
+}
+
+// sourceNotes is sourceText, with the text of the follows elements left
+// out and given apart, one string for each, in file order.
+func (c *jatsOracleCase) sourceNotes(data []byte, used map[string]bool) (string, []string, error) {
 	d := xml.NewDecoder(bytes.NewReader(data))
 	d.Strict = false
 	d.Entity = xml.HTMLEntity
@@ -189,8 +202,9 @@ func (c *jatsOracleCase) sourceText(data []byte, used map[string]bool) (string, 
 		return strings.NewReader(string(u)), nil
 	}
 	var stack []string
-	skip := 0
-	var b strings.Builder
+	skip, follow := 0, 0
+	var b, note strings.Builder
+	var notes []string
 	for {
 		tok, err := d.Token()
 		if err == io.EOF {
@@ -198,7 +212,7 @@ func (c *jatsOracleCase) sourceText(data []byte, used map[string]bool) (string, 
 		}
 		if err != nil {
 			// The text so far: a block's span may end inside its element.
-			return b.String(), err
+			return b.String(), notes, err
 		}
 		switch tk := tok.(type) {
 		case xml.StartElement:
@@ -212,6 +226,12 @@ func (c *jatsOracleCase) sourceText(data []byte, used map[string]bool) (string, 
 			} else if k, ok := c.skipped(stack); ok {
 				skip = 1
 				used[k] = true
+			} else if follow > 0 {
+				follow++
+			} else if k, ok := pathMatch(c.follows, stack); ok {
+				follow = 1
+				used["follows:"+k] = true
+				note.Reset()
 			} else if k, ok := pathMatch(c.attrText, stack); ok {
 				for _, a := range tk.Attr {
 					if a.Name.Local == c.attrText[k] {
@@ -224,14 +244,36 @@ func (c *jatsOracleCase) sourceText(data []byte, used map[string]bool) (string, 
 			stack = stack[:len(stack)-1]
 			if skip > 0 {
 				skip--
+			} else if follow > 0 {
+				if follow--; follow == 0 && note.Len() > 0 {
+					notes = append(notes, note.String())
+				}
 			}
 		case xml.CharData:
-			if skip == 0 && len(stack) > 0 {
+			switch {
+			case skip > 0 || len(stack) == 0:
+			case follow > 0:
+				note.WriteString(noSpace(gofastcore.ExpandLigatures(string(tk))))
+			default:
 				b.WriteString(noSpace(gofastcore.ExpandLigatures(string(tk))))
 			}
 		}
 	}
-	return b.String(), nil
+	return b.String(), notes, nil
+}
+
+// withoutNotes takes each note's text out of got, where it first stands,
+// and reports the notes not found.
+func withoutNotes(got string, notes []string) (string, []string) {
+	var missing []string
+	for _, n := range notes {
+		if i := strings.Index(got, n); i >= 0 {
+			got = got[:i] + got[i+len(n):]
+		} else {
+			missing = append(missing, n)
+		}
+	}
+	return got, missing
 }
 
 // jatsDocText is the text of the body's blocks and cells in order, white
@@ -358,7 +400,7 @@ func (c *jatsOracleCase) oracles(t *testing.T) {
 		if c.mixed && doc.Metadata.Extra[ExtraProfile] != c.profile {
 			continue
 		}
-		src, err := c.sourceText(data, used)
+		src, notes, err := c.sourceNotes(data, used)
 		if err != nil {
 			t.Fatalf("%s: encoding/xml: %v", path, err)
 		}
@@ -368,6 +410,11 @@ func (c *jatsOracleCase) oracles(t *testing.T) {
 		got := jatsDocText(doc)
 		if c.rawCells {
 			got = procDocText(doc)
+		}
+		got, missing := withoutNotes(got, notes)
+		if len(missing) > 0 && fails < 10 {
+			fails++
+			t.Errorf("%s: (a) notes not in the document: %q", filepath.Base(path), missing)
 		}
 		if got != src && !c.rawCells {
 			// The numbers the engine writes for the items of an ordered
@@ -402,6 +449,11 @@ func (c *jatsOracleCase) oracles(t *testing.T) {
 	for k := range c.attrText {
 		if !used["@"+k] {
 			t.Errorf("attribute-borne text %q is met nowhere in the dev set", k)
+		}
+	}
+	for k := range c.follows {
+		if !used["follows:"+k] {
+			t.Errorf("following element %q is met nowhere in the dev set", k)
 		}
 	}
 }
