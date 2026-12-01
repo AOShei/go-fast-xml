@@ -24,8 +24,8 @@
   in the wording of `input.external_reference` with the same numbers
   (the warnings changed: 398 for an external DTD subset, 38 for
   `xml-stylesheet` instructions, 6 for XInclude elements, 2 for external
-  entity references, and 29 of HTML documents a feed embeds); every
-  other file is the same.
+  entity references; the HTML documents two feeds embed keep theirs,
+  which go-fast-html words); every other file is the same.
 
 ## v0.6.3 (2026-11-30)
 
