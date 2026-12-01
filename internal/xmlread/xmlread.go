@@ -95,9 +95,12 @@ const (
 	refKinds
 )
 
-// RefKindNames names the kinds for messages.
-var RefKindNames = [refKinds]string{
-	"external DTD subset", "external entity reference", "xml-stylesheet instruction", "XInclude element",
+// RefKindNames names the kinds for messages: one, and several.
+var RefKindNames = [refKinds][2]string{
+	{"an external DTD subset", "external DTD subsets"},
+	{"an external entity reference", "external entity references"},
+	{"an xml-stylesheet instruction", "xml-stylesheet instructions"},
+	{"an XInclude element", "XInclude elements"},
 }
 
 // Report counts what the reading found besides the events.

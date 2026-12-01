@@ -171,7 +171,7 @@ func TestXIncludeReported(t *testing.T) {
 	for name, doc := range docs {
 		n := 0
 		for _, w := range doc.AllWarnings() {
-			if w.Code == gofastcore.WarnInputExternalReference && strings.Contains(w.Message, "XInclude element (1)") {
+			if w.Code == gofastcore.WarnInputExternalReference && w.Message == gofastcore.ExternalReferenceMessage(1, "an XInclude element") {
 				n++
 				if w.Severity != gofastcore.SeverityWarning {
 					t.Errorf("%s: severity %v", name, w.Severity)

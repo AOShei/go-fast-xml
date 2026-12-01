@@ -1,5 +1,32 @@
 # Changelog
 
+## Unreleased
+
+- **Pins go-fast-core v0.1.33** (was v0.1.31). Of v0.1.32 and v0.1.33,
+  `ExternalReferenceMessage` bears on this library (below). `fieldcode`
+  reads Word fields; rules 8 and 9 were met in v0.6.3; `Image.Href` and
+  rule 10 (a picture before its text in one frame or shape) are not
+  taken up in this change; a table's header rows could already be all
+  its rows (`HeaderRows` is at most the number of rows).
+- **`input.external_reference` is worded by core's
+  `ExternalReferenceMessage`**, as in every go-fast library, still one
+  warning for each kind with its count: "1 reference to a file or
+  address outside the document (an external DTD subset); nothing was
+  fetched", where this library wrote "external DTD subset (1); nothing
+  was loaded or fetched"; "2 references ... (external entity
+  references)". `DraftProfile`'s warning likewise: "3 references to files
+  or addresses outside the document (schema locations not read, each a
+  URL, an absolute location, no location or no such file; the draft's
+  notes list them); nothing was fetched". The numbers and the warnings
+  given do not change.
+- Over the corpus with spans, JSON against main: 324 of 9,300 dev files,
+  111 of 3,077 held-out files and 6 of 34 test files change, each only
+  in the wording of `input.external_reference` with the same numbers
+  (the warnings changed: 398 for an external DTD subset, 38 for
+  `xml-stylesheet` instructions, 6 for XInclude elements, 2 for external
+  entity references; the HTML documents two feeds embed keep theirs,
+  which go-fast-html words); every other file is the same.
+
 ## v0.6.3 (2026-11-30)
 
 - **A footnote written in a paragraph follows it and does not cut it**

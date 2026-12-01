@@ -92,4 +92,4 @@ table anchor_parent=900002 header_source=profile
   name | value
   ArticleId | 900002  <<ArticleId IdType="pubme
   ArticleId/@IdType | pubmed  <<ArticleId IdType="pubme
-warning input.external_reference: external DTD subset (1); nothing was loaded or fetched
+warning input.external_reference: 1 reference to a file or address outside the document (an external DTD subset); nothing was fetched

@@ -669,10 +669,17 @@ func docWarnings(doc *gofastcore.Document, rep *xmlread.Report, enc xmlenc.Resul
 			fmt.Sprintf("%s where the markup is not well formed read leniently (mismatched or unclosed tags, a stray < or &, attributes without quotes or values, references to an entity inside its own replacement)",
 				plural(n, "place", "places")))
 	}
+	// One warning for each kind, worded by core's ExternalReferenceMessage
+	// as in every go-fast library: "2 references to files or addresses
+	// outside the document (external entity references); nothing was
+	// fetched".
 	for kind, n := range rep.External {
 		if n > 0 {
-			doc.Warn(gofastcore.SeverityWarning, gofastcore.WarnInputExternalReference,
-				fmt.Sprintf("%s (%d); nothing was loaded or fetched", xmlread.RefKindNames[kind], n))
+			name := xmlread.RefKindNames[kind][1]
+			if n == 1 {
+				name = xmlread.RefKindNames[kind][0]
+			}
+			doc.Warn(gofastcore.SeverityWarning, gofastcore.WarnInputExternalReference, gofastcore.ExternalReferenceMessage(n, name))
 		}
 	}
 	if rep.PIs > 0 {

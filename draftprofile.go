@@ -63,8 +63,14 @@ func DraftProfile(ctx context.Context, path string) (*Draft, error) {
 		problems = append(problems, msg)
 	}
 	if external > 0 {
+		// Worded by core's ExternalReferenceMessage, as in every go-fast
+		// library.
+		detail := "schema locations not read, each a URL, an absolute location, no location or no such file; the draft's notes list them"
+		if external == 1 {
+			detail = "a schema location not read, a URL, an absolute location, no location or no such file; the draft's notes list it"
+		}
 		d.Warnings = append(d.Warnings, gofastcore.Warning{Code: gofastcore.WarnInputExternalReference, Severity: gofastcore.SeverityWarning,
-			Message: fmt.Sprintf("%s not read: a URL, an absolute location, no location or no such file; nothing is fetched (the draft's notes list them)", plural(external, "schema location", "schema locations"))})
+			Message: gofastcore.ExternalReferenceMessage(external, detail)})
 	}
 	if model.Cut {
 		d.Warnings = append(d.Warnings, gofastcore.Warning{Code: gofastcore.WarnLimitExceeded, Severity: gofastcore.SeverityError,
