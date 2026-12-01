@@ -201,7 +201,7 @@ func TestEntities(t *testing.T) {
 
 func TestProcessingInstructions(t *testing.T) {
 	doc := extract(t, `<?xml version="1.0"?><?xml-stylesheet href="s.xsl" type="text/xsl"?><doc><?app one?><?app two?><p>t</p><x:include xmlns:x="http://www.w3.org/2001/XInclude" href="o.xml"/></doc>`, nil)
-	if msg := warned(doc, gofastcore.WarnInputUnreadContent); msg != "2 processing instructions, not read as text" {
+	if msg := warned(doc, gofastcore.WarnInputUnreadContent); msg != "2 processing instructions (not read as text)" {
 		t.Errorf("unread %q", msg)
 	}
 	var kinds []string

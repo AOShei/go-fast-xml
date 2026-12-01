@@ -1590,9 +1590,27 @@ func (e *Engine) startImage(f *frame, el *xmlread.Element) {
 		alt, _ = e.resolve(f, r.Alt, "", useAlt)
 	}
 	f.imgAlt = true
-	b := gofastcore.Block{Kind: gofastcore.KindImage, Text: alt, Image: &gofastcore.Image{ID: id},
+	b := gofastcore.Block{Kind: gofastcore.KindImage, Text: alt, Image: &gofastcore.Image{ID: id, Href: e.linkHref(f)},
 		Loc: gofastcore.Location{Offset: el.Start, Length: el.End - el.Start}}
 	f.ref = e.add(b, f, true)
+}
+
+// linkHref is where the image of frame f links to when it stands inside
+// a link element (core's Image.Href): the address of the innermost open
+// inline element with a link, in the block the image stands in. It is
+// given whatever Options.Spans says.
+func (e *Engine) linkHref(f *frame) string {
+	for i := len(e.frames) - 1; i >= 0; i-- {
+		fr := &e.frames[i]
+		switch {
+		case fr == f:
+		case fr.role == roleInline && fr.href != "":
+			return fr.href
+		case fr.role == roleSink, fr.role == roleDoc:
+			return "" // the block the image stands in ends the search
+		}
+	}
+	return ""
 }
 
 func (e *Engine) startPart(f *frame) {
@@ -1723,6 +1741,9 @@ func (e *Engine) add(b gofastcore.Block, f *frame, own bool) blockRef {
 	}
 	for _, s := range b.Spans {
 		cost += len(s.Href)
+	}
+	if b.Image != nil {
+		cost += len(b.Image.Href) // a link target, as a span's
 	}
 	if !e.out.Budget.Take(cost) {
 		e.out.Stopped = true
@@ -2916,9 +2937,10 @@ func (e *Engine) PartWarnings(p *gofastcore.Part) {
 		p.Warn(gofastcore.SeverityInfo, gofastcore.WarnHeadingLevelClamped,
 			fmt.Sprintf("%d headings deeper than level 6 have level 6, their level in Attrs[\"level\"]", e.clamped))
 	}
-	if e.mathml > 0 {
-		p.Warn(gofastcore.SeverityWarning, gofastcore.WarnInputUnreadContent,
-			fmt.Sprintf("MathML (%d formulas) is not converted; its text is kept as plain text", e.mathml))
+	// Worded by core's UnreadContentMessage, as in every go-fast library.
+	if msg := gofastcore.UnreadContentMessage([]gofastcore.Unread{{N: e.mathml,
+		One: "MathML formula (its text kept as plain text)", Many: "MathML formulas (their text kept as plain text)"}}); msg != "" {
+		p.Warn(gofastcore.SeverityWarning, gofastcore.WarnInputUnreadContent, msg)
 	}
 }
 

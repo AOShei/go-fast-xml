@@ -316,7 +316,7 @@ Processing instructions other than the XML declaration and `xml-stylesheet` are 
 | `text.encoding_detected` | warning | document | no encoding declared, not UTF-8; read in the encoding named |
 | `input.repaired` | warning | document | damaged markup read leniently, with the count |
 | `input.external_reference` | warning | document | one per kind of reference a conforming processor would load, with the count, worded by go-fast-core's `ExternalReferenceMessage` as in every go-fast library: "2 references to files or addresses outside the document (external entity references); nothing was fetched"; nothing was loaded |
-| `input.unread_content` | warning | document; part | processing instructions, with the count (document); MathML in a profile's formula rule, kept as plain text, with the count (part) |
+| `input.unread_content` | warning | document; part | processing instructions, with the count (document); MathML in a profile's formula rule, kept as plain text, with the count (part); worded by go-fast-core's `UnreadContentMessage` as in every go-fast library: "2 processing instructions (not read as text)", "1 MathML formula (its text kept as plain text)" |
 | `xml.entities_assumed` | info | part | undeclared entities read as the HTML 4 character entities of those names, with the count |
 | `xml.entity_undeclared` | warning | part | undeclared entities kept as written, with the count |
 | `part.no_text` | warning | part | the document has no block |

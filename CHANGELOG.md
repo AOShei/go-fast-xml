@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+- **`Image.Href`** (core v0.1.33): an image block that stands inside an
+  element with a `link` rule (NITF and Akoma Ntoso `a` around an `img`, a
+  profile's own) links where that element does, whatever `Options.Spans`
+  says, as in every go-fast library (Andrew's decision D5). The address
+  is charged to the text budget as a span's is.
+- **`input.unread_content` is worded by core's `UnreadContentMessage`**,
+  as in every go-fast library: "2 processing instructions (not read as
+  text)", where this library wrote "2 processing instructions, not read
+  as text"; with a profile, "3 MathML formulas (their text kept as plain
+  text)", where it wrote "MathML (3 formulas) is not converted; its text
+  is kept as plain text". The numbers do not change.
+- Over the corpus with spans, JSON against main: 134 of 9,300 dev, 38 of
+  3,077 held-out and 2 of 34 test files change, each only in the wording
+  of `input.unread_content` with the same numbers (164 warnings for
+  processing instructions, 13 for MathML formulas); no content changes:
+  no corpus file has an image inside a link element, and none holds the
+  GB18030 pairs or the code pages 437 and 850 core v0.1.34 adds.
 - **No block is cut by size** (go-fast is not a text splitter or chunker:
   go-fast-core's README, Series conventions, core PR #64). A paragraph,
   heading, item or comment longer than 1 MiB (`MaxBlockBytes`) was given
@@ -40,12 +57,15 @@
   every 4 MiB; the output is the same 1,826,091 blocks). `TestLargeStream`
   (200 MiB of small elements): peak heap 10 MiB before, 8 MiB after.
 
-- **Pins go-fast-core v0.1.33** (was v0.1.31). Of v0.1.32 and v0.1.33,
-  `ExternalReferenceMessage` bears on this library (below). `fieldcode`
-  reads Word fields; rules 8 and 9 were met in v0.6.3; `Image.Href` and
-  rule 10 (a picture before its text in one frame or shape) are not
-  taken up in this change; a table's header rows could already be all
-  its rows (`HeaderRows` is at most the number of rows).
+- **Pins go-fast-core v0.1.34** (was v0.1.31). Of v0.1.32 to v0.1.34,
+  `ExternalReferenceMessage`, `UnreadContentMessage` and `Image.Href`
+  bear on this library (below). `fieldcode` reads Word fields; rules 8
+  and 9 were met in v0.6.3; rule 10 (a picture before its text in one
+  frame or shape) is not taken up here; a table's
+  header rows could already be all its rows (`HeaderRows` is at most the
+  number of rows). v0.1.34's `charset` decodes GB18030 as the Encoding
+  Standard does at 20 two-byte pairs, and the DOS code pages 437 and 850
+  by their labels (`ibm437`, `cp850`, ...).
 - **`input.external_reference` is worded by core's
   `ExternalReferenceMessage`**, as in every go-fast library, still one
   warning for each kind with its count: "1 reference to a file or
