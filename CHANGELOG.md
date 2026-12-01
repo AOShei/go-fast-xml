@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **`MaxBlockBytes` is removed**: no block is cut by size (below), and
+  the bound it named on cells, values and labels is `MaxCellBytes`. It
+  was kept deprecated at first; v0.7.0 is a minor release that may
+  break, and Andrew approved removing deprecated exports. Code that named
+  it names `MaxCellBytes`.
 - **Generic reading holds each waiting block once.** The blocks waiting
   for an element not yet known to be a block (every block of a document
   whose root never has text of its own) were queued, then copied into
@@ -64,9 +69,7 @@
   block of its own (a table cell, a value, a label, an embedded
   document's content and fallback text), as `MaxBlockBytes` did; such a
   text crossing it now keeps what fits, where the token that crossed it
-  was dropped. **`MaxBlockBytes` is deprecated**, equal to
-  `MaxCellBytes`, and kept so that code naming it still builds: the
-  module is v0.x, but no caller needs to break for a constant.
+  was dropped. `MaxBlockBytes` is removed (above).
 - Over the corpus with spans, JSON against the code before this change:
   every file is the same (9,300 dev, 3,077 held-out, 34 test files): none
   has a block over 1 MiB or more than 8,192 notes waiting for one.

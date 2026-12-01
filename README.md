@@ -360,8 +360,6 @@ Fixed bounds of this library; those named are exported constants. Each cut is `l
 | a cell, label or value read from a child (profiles) | 1 MiB (`MaxCellBytes`) | the text is cut there, with `limit.exceeded` |
 | parts started by `part` rules | 100,000, and `Limits.MaxParts` | the content stays in the last part; parts past `Limits.MaxParts` are left out |
 
-`MaxBlockBytes` is deprecated: no block is split by size any more. It equals `MaxCellBytes` and is kept so that code naming it still builds; it will go in a later release.
-
 The `xml.unmapped_*` and `xml.skipped_elements` warnings list at most 100 names, and count at most 1,000 distinct names, the rest together; this bounds the warning's message, not the output, and raises nothing.
 
 With a profile, a block takes from `Limits.MaxTextBytes` its text, its `Marker`, its `Attrs` keys and values, its span addresses and, for a table, `CellCost` plus the text of each cell; a value a child gives later (`Attrs`, an image's alt text) is taken when it comes. The records of links in the stored part count the same way.

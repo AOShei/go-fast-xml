@@ -377,7 +377,7 @@ type Engine struct {
 
 	// Embedded documents ("document" rules): the documents and where each
 	// came from, in file order. DocsCut counts contents cut to
-	// MaxBlockBytes, ChildrenCut those not handed over past MaxChildren,
+	// MaxCellBytes, ChildrenCut those not handed over past MaxChildren,
 	// Plain those kept as a paragraph because they held no markup.
 	Children                    []*gofastcore.Document
 	ChildLocs                   []ChildLoc
