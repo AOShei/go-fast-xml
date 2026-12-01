@@ -95,6 +95,16 @@ type Out struct {
 // Add appends b, taking BlockCost, its text and its element path from the
 // budget. It reports false, and adds nothing, once the budget is spent.
 func (o *Out) Add(b gofastcore.Block) bool {
+	if !o.charge(&b) {
+		return false
+	}
+	o.Append(b)
+	return true
+}
+
+// charge takes b's cost from the budget, as Add does, and reports whether
+// it was there.
+func (o *Out) charge(b *gofastcore.Block) bool {
 	if o.Stopped {
 		return false
 	}
@@ -102,7 +112,6 @@ func (o *Out) Add(b gofastcore.Block) bool {
 		o.Stopped = true
 		return false
 	}
-	o.Append(b)
 	return true
 }
 
@@ -186,11 +195,20 @@ type frame struct {
 	id     string // the element's own identifier, read at its start
 }
 
+// item is what is queued: a block and its flags.
 type item struct {
-	block       gofastcore.Block
-	para        bool // a paragraph a text-element ancestor takes in
-	space       bool // white space between children, no block
-	lead, trail bool // the paragraph's text began or ended with white space
+	block gofastcore.Block
+	flags
+}
+
+// flags say what a queued block is, and what white space follows it
+// before the next: white space between children is never a block, and
+// waits with the block before it.
+type flags struct {
+	para        bool  // a paragraph a text-element ancestor takes in
+	lead, trail bool  // the paragraph's text began or ended with white space
+	space       bool  // white space follows the block
+	text        int32 // white space kept as written: Generic.spaces[text-1]
 }
 
 // Generic is the generic consumer. It implements xmlread.Handler.
@@ -199,8 +217,13 @@ type Generic struct {
 	opts  Options
 	doc   frame // depth 0: text outside the root element
 	stack []frame
-	queue []item
-	qSize int
+	// The queue is the part's own blocks from qBase on, written there
+	// as they come so that each is held once, each with its flags in
+	// queue (and the white space after it there).
+	qBase  int
+	queue  []flags
+	spaces []string // the white space kept as written that waits
+	qSize  int
 
 	owner     int // depth of the text element whose block is being built, or -1
 	b         Builder
@@ -216,8 +239,21 @@ type Generic struct {
 	paths   map[string]string
 	scratch []byte
 	peak    int // the longest the queue has been, for tests
-	taken   []item
 }
+
+// cost is what a queued block will take from the text budget: its text
+// and BlockCost. The white space after it, which is never a block, costs
+// only its text (that an element taking it in would hold).
+func (g *Generic) cost(b *gofastcore.Block, f flags) int {
+	n := len(b.Text) + gofastcore.BlockCost
+	if f.text > 0 {
+		n += len(g.spaces[f.text-1])
+	}
+	return n
+}
+
+// queued returns the blocks of the queue.
+func (g *Generic) queued() []gofastcore.Block { return g.out.Part.Blocks[g.qBase:] }
 
 // New returns a generic consumer writing to out.
 func New(out *Out, opts Options) *Generic {
@@ -318,16 +354,17 @@ func (g *Generic) Text(r *xmlread.Reader, t []byte, start, end int64) {
 		f := g.frameAt(d)
 		if spaceOnly(t) {
 			if f.state == undecided && len(g.queue) > f.qStart {
+				// White space waits with the block before it; kept as
+				// written, as it is.
 				last := &g.queue[len(g.queue)-1]
-				switch {
-				case preserve && last.space:
-					// White space kept as written waits as it is.
-					last.block.Text += string(t)
+				last.space = true
+				if preserve {
+					if last.text == 0 {
+						g.spaces = append(g.spaces, "")
+						last.text = int32(len(g.spaces))
+					}
+					g.spaces[last.text-1] += string(t)
 					g.qSize += len(t)
-				case preserve:
-					g.enqueue(item{space: true, block: gofastcore.Block{Text: string(t)}})
-				case !last.space:
-					g.enqueue(item{space: true})
 				}
 				g.checkHeld()
 			}
@@ -363,37 +400,51 @@ func (g *Generic) becomeText(d int, at int64) {
 	}
 	f.state, f.start = textual, f.el.Start
 	g.blockAt = f.start
-	// The waiting items leave the queue, taken into the block.
-	g.taken = append(g.taken[:0], g.queue[f.qStart:]...)
-	for _, it := range g.taken {
-		g.qSize -= len(it.block.Text) + gofastcore.BlockCost
+	// The waiting items leave the queue, the tail of the part's blocks,
+	// taken into the block.
+	q := g.queued()
+	tail, fl := q[f.qStart:], g.queue[f.qStart:]
+	for i := range tail {
+		g.qSize -= g.cost(&tail[i], fl[i])
 	}
-	clear(g.queue[f.qStart:])
-	g.queue = g.queue[:f.qStart]
-	for _, it := range g.taken {
+	for i := range tail {
+		it := &tail[i]
 		switch {
-		case it.space && it.block.Text != "":
-			g.b.Append([]byte(it.block.Text), true)
-		case it.space:
-			g.b.Space()
-		case it.para:
-			if it.lead {
+		case fl[i].para:
+			if fl[i].lead {
 				g.b.Space()
 			}
-			g.b.Append([]byte(it.block.Text), true)
-			if it.trail {
+			g.b.Append([]byte(it.Text), true)
+			if fl[i].trail {
 				g.b.Space()
 			}
-			if f.anchor == "" && it.block.Loc.Anchor != "" {
-				f.anchor = it.block.Loc.Anchor
+			if f.anchor == "" && it.Loc.Anchor != "" {
+				f.anchor = it.Loc.Anchor
 			}
 		default:
 			n := len(g.after)
-			g.after = append(g.after, it.block)
+			g.after = append(g.after, *it)
 			g.keepNotes(n)
 		}
+		switch {
+		case fl[i].text > 0:
+			g.b.Append([]byte(g.spaces[fl[i].text-1]), true)
+		case fl[i].space:
+			g.b.Space()
+		}
 	}
-	clear(g.taken)
+	clear(tail)
+	g.out.Part.Blocks = g.out.Part.Blocks[:g.qBase+f.qStart]
+	g.queue = g.queue[:f.qStart]
+	g.queueEmptied()
+}
+
+// queueEmptied lets go of the white space that waited, once nothing waits.
+func (g *Generic) queueEmptied() {
+	if len(g.queue) == 0 && len(g.spaces) > 0 {
+		clear(g.spaces)
+		g.spaces = g.spaces[:0]
+	}
 }
 
 // emitOwner ends the owner's block at offset end and queues it with the
@@ -402,7 +453,7 @@ func (g *Generic) emitOwner(end int64) {
 	f := g.frameAt(g.owner)
 	lead, trail := g.b.Lead(), g.b.Trail()
 	if text := g.b.String(); text != "" {
-		g.enqueue(item{block: g.paragraph(f, text, end), para: true, lead: lead, trail: trail})
+		g.enqueue(item{block: g.paragraph(f, text, end), flags: flags{para: true, lead: lead, trail: trail}})
 	}
 	for _, b := range g.after {
 		g.enqueue(item{block: b})
@@ -463,9 +514,16 @@ func (g *Generic) comment(text string, end int64) {
 	}
 }
 
+// enqueue puts it at the end of the queue: in the part, its cost not yet
+// taken from the budget (flush takes it). Once the budget is spent,
+// nothing more is written.
 func (g *Generic) enqueue(it item) {
-	g.queue = append(g.queue, it)
-	g.qSize += len(it.block.Text) + gofastcore.BlockCost
+	if g.out.Stopped {
+		return
+	}
+	g.out.Append(it.block)
+	g.queue = append(g.queue, it.flags)
+	g.qSize += g.cost(&it.block, it.flags)
 	g.peak = max(g.peak, len(g.queue))
 	g.checkHeld()
 }
@@ -499,21 +557,28 @@ func (g *Generic) flush(force bool) {
 	if n == 0 {
 		return
 	}
-	g.out.Reserve(n)
+	// The first n are written out where they stand: each block takes
+	// its cost from the budget, and once the budget is spent the rest
+	// are left out. The queue after them moves up.
+	blocks := g.out.Part.Blocks
+	w := g.qBase
 	for i := range n {
-		if g.queue[i].space {
+		b := &blocks[g.qBase+i]
+		g.qSize -= g.cost(b, g.queue[i])
+		if !g.out.charge(b) {
 			continue
 		}
-		if !g.out.Add(g.queue[i].block) {
-			break
+		if w != g.qBase+i {
+			blocks[w] = *b
 		}
+		w++
 	}
-	for i := range n {
-		g.qSize -= len(g.queue[i].block.Text) + gofastcore.BlockCost
-	}
-	copy(g.queue, g.queue[n:])
-	clear(g.queue[len(g.queue)-n:])
-	g.queue = g.queue[:len(g.queue)-n]
+	rest := copy(blocks[w:], blocks[g.qBase+n:])
+	clear(blocks[w+rest:])
+	g.out.Part.Blocks = blocks[:w+rest]
+	g.qBase = w
+	g.queue = g.queue[:copy(g.queue, g.queue[n:])]
+	g.queueEmptied()
 	for i := range g.stack {
 		g.stack[i].qStart = max(g.stack[i].qStart-n, 0)
 	}

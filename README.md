@@ -80,7 +80,7 @@ Core's `structure.heading_level_clamped` (headings nested deeper than 6), `input
 
 ### The built-in profiles
 
-Each built-in profile has a full note in `profiles/<name>.md`: the mapping table, the `Extra` and `Attrs` keys, how to cite, what is left to generic reading and the versions tested. The sections below summarise them; the note is where the mapping is written down. Every profile's own keys carry its prefix, so they cannot collide with core's keys or another profile's. Every built-in profile reads all the text of its documents; what it has no rule for is read generically and counted in `xml.unmapped_elements`. Notes on each profile's dev set (unmapped elements and attributes) are in its note.
+Each built-in profile but `service-public` has a full note in `profiles/<name>.md`: the mapping table, the `Extra` and `Attrs` keys, how to cite, what is left to generic reading and the versions tested. The sections below summarise them; the note is where the mapping is written down. Service-Public's mapping is written down in its section below, which has no separate note. Every profile's own keys carry its prefix, so they cannot collide with core's keys or another profile's. Every built-in profile reads all the text of its documents; what it has no rule for is read generically and counted in `xml.unmapped_elements`. Notes on each profile's dev set (unmapped elements and attributes) are in its note (Service-Public's in its section).
 
 #### Akoma Ntoso (`akn`)
 
@@ -359,8 +359,6 @@ Fixed bounds of this library; those named are exported constants. Each cut is `l
 | (decode budget, profiles) | `Limits.MaxDecodedBytes` | the bytes handed to children are taken from it before each child reads; once it is spent, a child is listed but not read, and its text stays in the body |
 | a cell, label or value read from a child (profiles) | 1 MiB (`MaxCellBytes`) | the text is cut there, with `limit.exceeded` |
 | parts started by `part` rules | 100,000, and `Limits.MaxParts` | the content stays in the last part; parts past `Limits.MaxParts` are left out |
-
-`MaxBlockBytes` is deprecated: no block is split by size any more. It equals `MaxCellBytes` and is kept so that code naming it still builds; it will go in a later release.
 
 The `xml.unmapped_*` and `xml.skipped_elements` warnings list at most 100 names, and count at most 1,000 distinct names, the rest together; this bounds the warning's message, not the output, and raises nothing.
 

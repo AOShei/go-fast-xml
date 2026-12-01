@@ -2,6 +2,35 @@
 
 ## Unreleased
 
+- **`MaxBlockBytes` is removed**: no block is cut by size (below), and
+  the bound it named on cells, values and labels is `MaxCellBytes`. It
+  was kept deprecated at first; v0.7.0 is a minor release that may
+  break, and Andrew approved removing deprecated exports. Code that named
+  it names `MaxCellBytes`.
+- **Generic reading holds each waiting block once.** The blocks waiting
+  for an element not yet known to be a block (every block of a document
+  whose root never has text of its own) were queued, then copied into
+  the part or into the element's block. They now wait in the part
+  itself, their flags beside them and the white space after each with
+  it, and an element that turns out to be a block takes them back. The
+  output is the same, byte for byte, for every corpus file. Measured with
+  the in-process instruction counter, against the code before (best of 8
+  rounds): the 10 MiB generic benchmark 5.2 % fewer instructions and
+  40 % fewer bytes allocated (without attribute notes 3.5 % and 52 %);
+  200,000 paragraphs one per line 13.4 % and 52 %; the cases of blocks
+  waiting for an element 3.6 % fewer instructions and 15 % fewer bytes,
+  of notes waiting for a block within 0.5 % and 5 to 7 % fewer bytes.
+  Bytes are now 3 to 6 % above v0.6.3's in generic reading, where they
+  were 77 to 123 % above.
+- **White space waiting in generic reading takes only its text from the
+  budget.** The white space between the children of an element not yet
+  known to be a block was charged `BlockCost` (128 bytes) as if it were a
+  block, though it never is one: under the text budget, a document whose
+  root holds its elements on lines of their own stopped at about half
+  the budget (2,000,000 paragraphs, one per line: 994,190 blocks, where
+  v0.6.3 gave 1,851,279; now 1,851,279 again). The same document with
+  and without white space between its elements now gives the same blocks
+  (`TestBudgetWhiteSpace`).
 - **`Image.Href`** (core v0.1.33): an image block that stands inside an
   element with a `link` rule (NITF and Akoma Ntoso `a` around an `img`, a
   profile's own) links where that element does, whatever `Options.Spans`
@@ -40,9 +69,7 @@
   block of its own (a table cell, a value, a label, an embedded
   document's content and fallback text), as `MaxBlockBytes` did; such a
   text crossing it now keeps what fits, where the token that crossed it
-  was dropped. **`MaxBlockBytes` is deprecated**, equal to
-  `MaxCellBytes`, and kept so that code naming it still builds: the
-  module is v0.x, but no caller needs to break for a constant.
+  was dropped. `MaxBlockBytes` is removed (above).
 - Over the corpus with spans, JSON against the code before this change:
   every file is the same (9,300 dev, 3,077 held-out, 34 test files): none
   has a block over 1 MiB or more than 8,192 notes waiting for one.

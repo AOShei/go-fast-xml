@@ -2,6 +2,8 @@ package gofastxml
 
 import (
 	"context"
+	"fmt"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -98,4 +100,65 @@ func TestPendingCutGeneric(t *testing.T) {
 	// The engine's bound gives the same message.
 	eng := r5Extract(t, r5Prof, "<r><p>lead "+strings.Repeat(`<x a="v">w </x>`, n)+"end</p></r>", nil)
 	check("engine", eng, generic.MaxPendingBlocks, true)
+}
+
+// TestBudgetWhiteSpace: white space between the children of an element
+// not yet known to be a block is never a block, so it takes from the
+// text budget only its text: under a tight budget the same document with
+// and without it gives the same blocks. It was charged BlockCost, and a
+// document indented with line feeds stopped at about half its budget.
+func TestBudgetWhiteSpace(t *testing.T) {
+	var tight, spaced strings.Builder
+	tight.WriteString("<r>")
+	spaced.WriteString("<r>\n")
+	for i := range 20000 {
+		p := "<p>word " + strconv.Itoa(i) + "</p>"
+		tight.WriteString(p)
+		spaced.WriteString("  " + p + "\n")
+	}
+	tight.WriteString("</r>")
+	spaced.WriteString("</r>\n")
+	texts := func(src string) []string {
+		doc, err := ExtractBytes(context.Background(), []byte(src), &gofastcore.Options{Limits: gofastcore.Limits{MaxTextBytes: 1 << 20}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !doc.Parts[0].Has(gofastcore.WarnLimitExceeded) {
+			t.Fatalf("the budget was not reached: %d blocks", len(doc.Parts[0].Blocks))
+		}
+		var out []string
+		for _, b := range doc.Parts[0].Blocks {
+			out = append(out, b.Text)
+		}
+		return out
+	}
+	a, b := texts(tight.String()), texts(spaced.String())
+	if len(a) != len(b) || len(a) < 7000 {
+		t.Fatalf("%d blocks without white space, %d with", len(a), len(b))
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			t.Fatalf("block %d: %q and %q", i, a[i], b[i])
+		}
+	}
+}
+
+// TestQueueTakenBack: the blocks waiting for an element not yet known to
+// be a block wait in the part itself, the white space after each with
+// it; an element that then has text takes them back into its block, its
+// notes after it, and one that stays a container leaves them as blocks.
+func TestQueueTakenBack(t *testing.T) {
+	src := "<r>\n <d a=\"1\">\n  <p>w1</p>\n  <!--c-->\n  <p xml:space=\"preserve\">w2</p>   \n tail <i>it</i></d>\n <e>\n  <p>x</p>\n </e>\n</r>\n"
+	doc, err := ExtractBytes(context.Background(), []byte(src), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, b := range doc.Parts[0].Blocks {
+		got = append(got, fmt.Sprintf("%s %q %d+%d", b.Kind, b.Text, b.Loc.Offset, b.Loc.Length))
+	}
+	want := []string{`note "1" 5+9`, `paragraph "w1 w2 tail it" 5+88`, `note "c" 29+8`, `paragraph "x" 101+8`}
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Errorf("got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
 }

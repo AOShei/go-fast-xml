@@ -63,13 +63,6 @@ const (
 	// never cut by size: it is bounded only by the text budget
 	// (Limits.MaxTextBytes), which truncates it with limit.exceeded.
 	MaxCellBytes = generic.MaxCellBytes
-	// MaxBlockBytes was the size past which a block was given in pieces
-	// marked Continued.
-	//
-	// Deprecated: no block is split any more (go-fast is not a text
-	// splitter: go-fast-core's README, Series conventions). It is kept so
-	// that code naming it still builds, and equals MaxCellBytes.
-	MaxBlockBytes = MaxCellBytes
 	// MaxNameBytes bounds an element or attribute name in Attrs.
 	MaxNameBytes = generic.MaxNameBytes
 	// MaxPathBytes bounds Attrs["element"].
