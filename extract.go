@@ -680,18 +680,22 @@ func docWarnings(doc *gofastcore.Document, rep *xmlread.Report, enc xmlenc.Resul
 			fmt.Sprintf("%s where the markup is not well formed read leniently (mismatched or unclosed tags, a stray < or &, attributes without quotes or values, references to an entity inside its own replacement)",
 				plural(n, "place", "places")))
 	}
-	// One warning for each kind, worded by core's ExternalReferenceMessage
-	// as in every go-fast library: "2 references to files or addresses
-	// outside the document (external entity references); nothing was
-	// fetched".
+	// One warning for the document, naming every kind, worded by core's
+	// ExternalReferenceMessage as in every go-fast library: "3 references
+	// to files or addresses outside the document (an external DTD subset,
+	// external entity references); nothing was fetched".
+	total, kinds := 0, make([]string, 0, len(rep.External))
 	for kind, n := range rep.External {
-		if n > 0 {
-			name := xmlread.RefKindNames[kind][1]
-			if n == 1 {
-				name = xmlread.RefKindNames[kind][0]
-			}
-			doc.Warn(gofastcore.SeverityWarning, gofastcore.WarnInputExternalReference, gofastcore.ExternalReferenceMessage(n, name))
+		switch {
+		case n == 1:
+			kinds = append(kinds, xmlread.RefKindNames[kind][0])
+		case n > 1:
+			kinds = append(kinds, xmlread.RefKindNames[kind][1])
 		}
+		total += n
+	}
+	if total > 0 {
+		doc.Warn(gofastcore.SeverityWarning, gofastcore.WarnInputExternalReference, gofastcore.ExternalReferenceMessage(total, strings.Join(kinds, ", ")))
 	}
 	// Worded by core's UnreadContentMessage, as in every go-fast library.
 	if msg := gofastcore.UnreadContentMessage([]gofastcore.Unread{{N: rep.PIs,

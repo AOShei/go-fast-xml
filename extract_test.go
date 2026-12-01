@@ -210,7 +210,8 @@ func TestProcessingInstructions(t *testing.T) {
 			kinds = append(kinds, w.Message)
 		}
 	}
-	if len(kinds) != 2 || !strings.Contains(kinds[0], "xml-stylesheet") || !strings.Contains(kinds[1], "XInclude") {
+	// One warning for the document, naming every kind (core v0.2.0).
+	if len(kinds) != 1 || kinds[0] != "2 references to files or addresses outside the document (an xml-stylesheet instruction, an XInclude element); nothing was fetched" {
 		t.Errorf("external %q", kinds)
 	}
 }

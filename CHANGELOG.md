@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **`input.external_reference` is one warning for the document** (core
+  v0.2.0's rule, as go-fast-html gives it), counting every reference and
+  naming each kind: "3 references to files or addresses outside the
+  document (an xml-stylesheet instruction, external entity references);
+  nothing was fetched". It was one warning per kind. The numbers do not
+  change.
 - **The text and decode budgets are worded by core's `TextLimitMessage`
   and `DecodeLimitMessage`**, as in every go-fast library: "the limit on
   text (Limits.MaxTextBytes) was reached; reading stopped with about N
