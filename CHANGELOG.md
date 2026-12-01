@@ -19,6 +19,12 @@
   URL, an absolute location, no location or no such file; the draft's
   notes list them); nothing was fetched". The numbers and the warnings
   given do not change.
+- Over the corpus with spans, JSON against main: 324 of 9,300 dev files,
+  111 of 3,077 held-out files and 6 of 34 test files change, each only
+  in the wording of `input.external_reference` with the same numbers
+  (398 external DTD subsets, 38 `xml-stylesheet` instructions, 6
+  XInclude elements, 2 external entity references); every other file is
+  the same.
 
 ## v0.6.3 (2026-11-30)
 
