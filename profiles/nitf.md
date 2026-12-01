@@ -40,7 +40,7 @@ stays generic, as does NITF without its root (`TestNitfSelection`).
 | `nitf-table` | Transparent; `nitf-table-metadata` is a name and value table (`nitf-table-metadata/nitf-col/@value`, the summary's paragraph as `nitf-table-metadata/nitf-table-summary/p`) |
 | `table`, `tr`, `th`, `td`, `caption`, `thead`, `tbody`, `tfoot`, `col`, `colgroup` | A table (rows model, `RowLocs` per row); `thead/tr` and all-`th` leading rows are header rows; `colspan`, `rowspan` kept; `table/caption` a caption block |
 | `em`, `strong`, `sub`, `sup`, `a@href` | Inline styles and links; `a@rel`, `@rev`, `@name` in the link's record |
-| `person`, `org`, `function`, `location`, `sublocation`, `city`, `state`, `region`, `country`, `chron`, `money`, `num`, `frac`, `event`, `object.title`, `alt-code`, `virtloc`, `classifier`, `copyrite`, `q`, `pronounce`, `name.given`, `name.family` | Inline: their text stays in the paragraph. Their attributes (`@idsrc`, `@value`, `chron@norm`, `money@unit`, `num@units`, `location@location-code`, `country@iso-cc`, ...) are `note` blocks of type `attribute` after the paragraph, `Attrs["attribute"]` naming each (as Service-Public's `TermeEtranger@langue`) |
+| `person`, `org`, `function`, `location`, `sublocation`, `city`, `state`, `region`, `country`, `chron`, `money`, `num`, `frac`, `event`, `object.title`, `alt-code`, `virtloc`, `classifier`, `copyrite`, `q`, `pronounce`, `name.given`, `name.family` | Inline: their text stays in the paragraph. Their attributes (`@idsrc`, `@value`, `chron@norm`, `money@unit`, `num@units`, `location@location-code`, `country@iso-cc`, ...) are stored `element_data` notes after the paragraph, `Attrs["name"]` naming each (as Service-Public's `TermeEtranger@langue`); the renderers leave them out |
 
 `Metadata.Created` is the first `docdata/date.issue@norm` the engine
 reads as a date: ISO 8601 basic date and time (`20020225T143000-0500`,
@@ -86,8 +86,8 @@ Not met on dev, written from the NITF 3.x element set: `ol`, `dl`/`dt`/`dd`,
 17 read, 0 errors, 0 `Validate` failures. Unmapped elements: `hl7` 1.
 Unmapped attributes: `td@class` 360, `th@class` 66, `hl1@id` 4,
 `nitf@schemaLocation` 1. Blocks: caption 2, code 1, heading 50, image 3,
-list_item 10, paragraph 277, table 27; attribute notes of inline
-elements 9; stored: markup_comment 70.
+list_item 10, paragraph 277, table 27; stored: element_data 9,
+markup_comment 70.
 
 Oracles (`TestNitfOracles`): (a) the body's block and cell text in order
 equals the file's character data in order, white space aside, with no
@@ -101,6 +101,5 @@ pass.
 
 10 read, 0 errors, 0 `Validate` failures, unmapped elements 0, unmapped
 attributes 1. Blocks: caption 3, heading 19, image 3, list_item 9,
-paragraph 122, table 17; attribute notes of inline elements 30; stored:
-markup_comment 99.
+paragraph 122, table 17; stored: element_data 30, markup_comment 99.
 Warnings: `input.external_reference` 3.

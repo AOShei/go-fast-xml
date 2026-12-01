@@ -50,7 +50,7 @@ the two disagree.
 | `indexterm` | **stored**: a block in the stored part, `stored=custom_xml`, text `primary secondary ...`; not body text |
 | `remark`, `annotation` | `note`, type `comment`; inside a paragraph, a note after it. An image in an `annotation` follows the note, whose text stays one block |
 | `xi:include` | paragraph whose text is the `href` (`Attrs["attribute"]=href`, `db.xpointer`); nothing is fetched |
-| `xref` | link span to `linkend`; an `xref` with no text of its own (the usual one) gives its `linkend` as a `note` of type `attribute` after the block, with a link span to it and `db.element=xref`, so that it is kept; `endterm` and `xrefstyle` are attribute notes too |
+| `xref` | link span to `linkend`; an `xref` with no text of its own (the usual one: a processor writes the target's title) gives its `linkend` as a stored `element_data` note after the block (`name=linkend`), so that it is kept, and the label `db.element=xref`, `endterm` and `xrefstyle` so too |
 | `link`, `ulink`, `olink`, `biblioref`, `footnoteref`, `firstterm@linkend`, `glossterm@linkend` | link spans |
 | `emphasis` (italic; `role="bold"`/`"strong"` bold), `firstterm`, `citetitle`, `foreignphrase`, `replaceable`, `superscript`, `subscript` | spans |
 | `literal`, `code`, `tag`, `filename`, `command`, `option`, `parameter`, `varname`, `function`, `userinput`, `computeroutput`, `prompt`, `systemitem`, `classname`, `type`, `envar` and the other programming inlines | code spans |

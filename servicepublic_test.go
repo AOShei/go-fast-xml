@@ -150,7 +150,7 @@ func TestServicePublicDecisions(t *testing.T) {
 			return fmt.Sprintf("metadata %+v", m)
 		}
 		got := brief(blocks(doc))
-		want := "heading1:Titre de la fiche\nheading2:Chapitre un\nparagraph(A noter):Voir ceci.\nnote:Particuliers\nnote:Autre fiche\nnote:Fiche\nheading3:Cas A\nparagraph:Dans le cas A.\nlist_item1:Code civil\n"
+		want := "heading1:Titre de la fiche\nheading2:Chapitre un\nparagraph(A noter):Voir ceci.\nnote:Autre fiche\nnote:Particuliers\nnote:Fiche\nheading3:Cas A\nparagraph:Dans le cas A.\nlist_item1:Code civil\n"
 		if got != want {
 			return "blocks:\n" + got
 		}
@@ -164,13 +164,18 @@ func TestServicePublicDecisions(t *testing.T) {
 		if bs[8].Attrs["sp.group"] != "Reference" || bs[8].Loc.Anchor != "R1" || bs[8].Attrs["sp.url"] != "https://legifrance.example" {
 			return fmt.Sprintf("reference %+v", bs[8])
 		}
-		// The link's attributes: an attribute note each after its
-		// paragraph, naming the attribute, the address a link span.
-		for i, want := range [][2]string{{"Particuliers", "audience"}, {"Autre fiche", "commentaireLien"}, {"Fiche", "type"}} {
-			n := bs[3+i]
-			if n.Text != want[0] || n.Attrs[gofastcore.AttrNoteType] != gofastcore.NoteAttribute || n.Attrs[AttrAttribute] != want[1] ||
-				len(n.Spans) != 1 || n.Spans[0].Href != "F2" {
-				return fmt.Sprintf("note %d %+v", i, n)
+		// The link's title (commentaireLien), shown to a reader, is an
+		// attribute note after its paragraph with the address as a link
+		// span; its audience and type, values for programs, are
+		// element_data there.
+		if n := bs[3]; n.Text != "Autre fiche" || n.Attrs[gofastcore.AttrNoteType] != gofastcore.NoteAttribute ||
+			n.Attrs[AttrAttribute] != "commentaireLien" || len(n.Spans) != 1 || n.Spans[0].Href != "F2" {
+			return fmt.Sprintf("title %+v", n)
+		}
+		for i, want := range [][2]string{{"Particuliers", "audience"}, {"Fiche", "type"}} {
+			n := bs[4+i]
+			if n.Text != want[0] || n.Attrs[gofastcore.AttrStored] != gofastcore.StoredElementData || n.Attrs[gofastcore.AttrName] != want[1] {
+				return fmt.Sprintf("element data %d %+v", i, n)
 			}
 		}
 		if st := doc.Parts[len(doc.Parts)-1]; st.Kind == gofastcore.PartStored {

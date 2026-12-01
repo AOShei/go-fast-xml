@@ -24,6 +24,7 @@ heading2:First ^ch1
 paragraph:See , site, bold and x. #p1
 footnote:Note text. #fn1
 note:s1 ^p1
+note:xref ^p1
 heading3:Section ^s1
 list_item1:One ^s1
 list_item1(1.):Step ^s1
@@ -56,17 +57,20 @@ note:first use
 	if p := bs[3]; len(p.Spans) != 3 || p.Spans[0].Href != "https://example.org" || p.Spans[1].Style != gofastcore.StyleBold {
 		t.Errorf("spans %+v", p.Spans)
 	}
-	if bs[12].Attrs["db.admonition"] != "note" || bs[13].Attrs["language"] != "go" || bs[15].Image.ID != "a.png" ||
-		bs[20].Attrs[AttrAttribute] != "href" || bs[21].Attrs[gofastcore.AttrNoteType] != "comment" {
+	if bs[13].Attrs["db.admonition"] != "note" || bs[14].Attrs["language"] != "go" || bs[16].Image.ID != "a.png" ||
+		bs[21].Attrs[AttrAttribute] != "href" || bs[22].Attrs[gofastcore.AttrNoteType] != "comment" {
 		t.Errorf("blocks %s", dump(doc))
 	}
-	if tb := bs[17].Table; tb == nil || mustJSON(tb.Rows) != `[["H1","H2"],["a","b"]]` || tb.HeaderRows != 1 {
+	if tb := bs[18].Table; tb == nil || mustJSON(tb.Rows) != `[["H1","H2"],["a","b"]]` || tb.HeaderRows != 1 {
 		t.Errorf("table %+v", tb)
 	}
 	// The xref has no text: its address is an attribute note after its
 	// paragraph, with the profile's marker, and a link span over it.
-	if n := bs[5]; n.Attrs[AttrAttribute] != "linkend" || n.Attrs["db.element"] != "xref" || len(n.Spans) != 1 || n.Spans[0].Href != "s1" {
-		t.Errorf("xref note %+v", n)
+	if n := bs[5]; n.Attrs[gofastcore.AttrName] != "linkend" || n.Attrs[gofastcore.AttrStored] != gofastcore.StoredElementData || n.Text != "s1" {
+		t.Errorf("xref address %+v", n)
+	}
+	if n := bs[6]; n.Attrs[gofastcore.AttrName] != "db.element" || n.Attrs[gofastcore.AttrStored] != gofastcore.StoredElementData || n.Text != "xref" {
+		t.Errorf("xref label %+v", n)
 	}
 	st := doc.Parts[1].Blocks
 	if len(st) != 1 || st[0].Attrs[gofastcore.AttrStored] != gofastcore.StoredCustomXML {

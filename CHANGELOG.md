@@ -2,37 +2,49 @@
 
 ## Unreleased
 
+- **Pins go-fast-core v0.2.1** (was v0.2.0), for its stored kind
+  `element_data` (below). Its other changes (`numbering`,
+  `oleobject`, `cfb`) concern formats this library does not read.
 - **A feed's `generator` is `Metadata.Application`** (Andrew,
   2026-12-01), as TEI's `appInfo/application` is: the program that made
   the file is metadata (core v0.2.0). It was `Extra["feed.generator"]`;
   Atom's `uri` and `version` stay `Extra` `feed.generator_uri` and
   `feed.generator_version`.
-- **A link's title and the attributes an inline's rule keeps are
-  attribute notes** (Andrew, 2026-12-01), no longer a record in the
-  stored part under `custom_property`, which core v0.2.0 keeps for
-  properties an author or a program defines. Each is a `note` of type
-  `attribute` after the block the element stands in, as other attribute
-  notes are, `Attrs["attribute"]` naming the attribute it was read from,
-  with the link's address as a link span over the note's text (with
-  `Options.Spans`): the shape go-fast-html and go-fast-odf give the areas
-  of an image map. A link with no text of its own (DocBook's `xref`,
-  JATS's `inline-graphic`) gives its address so, which the record kept
-  before. Literal values of the rule (`"db.element": "xref"`) are `Attrs`
-  of these notes; an inline whose rule gives literal values only (TEI's
-  `sic` and `corr`, a page number in a paragraph) keeps them as before,
-  in a record in the stored part.
-- Over the corpus with spans, JSON against main: 3,108 of 9,300 dev,
-  1,034 of 3,077 held-out and 4 of 34 test files change. Every record
-  the stored part held under `custom_property` with a value read from an
-  attribute is now attribute notes, and a script checked that each of
-  its values is there (the title or attribute as a note's text, the
-  address as a note's link span, a literal as a note's `Attrs`): 67,418
-  records in dev, 51,528 held-out, 9 in tests. That adds 131,508
-  attribute notes to the dev bodies and 133,490 to the held-out ones,
-  most of them Service-Public's links (`audience`, `type`,
-  `commentaireLien`). 216 records in dev and 58 held-out are of
-  literal-only rules and stay. 27 dev feeds and 11 held-out ones give
-  their `generator` as `Metadata.Application`.
+- **A link's title is an attribute note; what an inline element carries
+  for programs is `element_data`** (Andrew, 2026-12-01; core v0.2.1's
+  stored kind), no longer a record in the stored part under
+  `custom_property`, which core keeps for properties an author or a
+  program defines.
+  - Text a reader is shown, a link's title or tooltip (Service-Public's
+    `commentaireLien`, CDA's `linkHtml@title`, now given by the rules'
+    `title`), is a `note` of type `attribute` after the block the link
+    stands in, `Attrs["attribute"]` naming the attribute, with the
+    link's address as a link span over its text (with `Options.Spans`):
+    the shape go-fast-html and go-fast-odf give an image map's areas.
+    Markdown and text show it.
+  - Values for programs (the attributes a rule keeps: a link's type,
+    audience or language, an identifier, a code, a normalised date), the
+    literal labels of a rule (TEI's `sic` and `corr`, `p/pb`, DocBook's
+    `db.element=xref`), and the address of a link with no text of its
+    own (DocBook's `xref`, JATS's `inline-graphic`: a reader sees the
+    text a processor writes, or the picture, not the address) are each a
+    `note` with `Attrs["stored"]` `element_data` and `Attrs["name"]` the
+    attribute or label. They stay at their place, after the block their
+    element stands in, as markup comments stay where they stand: the
+    element is in that block, at the note's `Loc`, and the renderers
+    leave stored data out wherever it is.
+  - Over the corpus with spans, JSON against main before #52 (cdbc420,
+    v0.2.0 pinned): 3,114 of 9,300 dev,
+    1,037 of 3,077 held-out and 5 of 34 test files change. A script
+    checked each `custom_property` record main gave (67,832 dev, 51,702
+    held-out, 12 test): every value is in the new notes (the address of
+    a link with text is its block's link span, as before). The bodies
+    gain 29,655 title notes in dev and 9,207 held-out (mostly
+    Service-Public's `commentaireLien`), and 102,452 `element_data`
+    notes in dev and 125,602 held-out. Markdown changes in 2,212 dev
+    files and 735 held-out, by the title notes only: 67,887 and 20,981
+    more lines; `element_data` is left out of it. 27 dev feeds and 11
+    held-out ones give `Metadata.Application`.
 - **Faster reading of names and rules** (P-10). The scanner's names are
   interned through a small cache of the names met last, one slot for
   each length and first byte, before the map; and a profile's rule for

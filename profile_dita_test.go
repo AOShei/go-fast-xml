@@ -40,9 +40,9 @@ note:install
 	if tb := bs[9].Table; tb == nil || mustJSON(tb.Rows) != `[["Option"],["-o"]]` || tb.HeaderRows != 1 {
 		t.Errorf("table %+v", bs[9])
 	}
-	// The xref's format is an attribute note after its paragraph, the
-	// link's address a link span over it.
-	if n := bs[3]; n.Text != "dita" || n.Attrs[AttrAttribute] != "format" || len(n.Spans) != 1 || n.Spans[0].Href != "java.dita" {
+	// The xref's format, a value for programs, is element_data after its
+	// paragraph.
+	if n := bs[3]; n.Text != "dita" || n.Attrs[gofastcore.AttrName] != "format" || n.Attrs[gofastcore.AttrStored] != gofastcore.StoredElementData {
 		t.Errorf("xref note %+v", n)
 	}
 	if st := doc.Parts[1].Blocks; len(st) != 1 || st[0].Attrs[gofastcore.AttrStored] != gofastcore.StoredCustomXML {

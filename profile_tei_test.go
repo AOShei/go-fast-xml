@@ -25,13 +25,12 @@ paragraph:One line ^a1s2
 paragraph:Two line ^a1s2
 paragraph:The 13 teh the end. #p1
 footnote(a):A note. ^p1
+note:pb ^p1
+note:sic ^p1
+note:corr ^p1
 list_item1(1.):First ^a1s2
 list_item1(2.):Second ^a1s2
 table: ^a1s2
-# stored
-note:13
-note:teh
-note:the
 `
 	if got := jatsBriefAll(doc); got != want {
 		t.Errorf("blocks:\n%s\nwant:\n%s", got, want)
@@ -48,11 +47,19 @@ note:the
 	if pb := bs[6]; pb.Attrs[gofastcore.AttrNoteType] != gofastcore.NoteAttribute || pb.Attrs[AttrAttribute] != "n" || pb.Attrs["tei.milestone"] != "pb" {
 		t.Errorf("pb %+v", pb)
 	}
-	if tb := bs[13].Table; tb == nil || mustJSON(tb.Rows) != `[["H"],["v"]]` || tb.HeaderRows != 1 {
-		t.Errorf("table %+v", bs[13])
+	if tb := bs[16].Table; tb == nil || mustJSON(tb.Rows) != `[["H"],["v"]]` || tb.HeaderRows != 1 {
+		t.Errorf("table %+v", bs[16])
 	}
-	st := doc.Parts[len(doc.Parts)-1].Blocks
-	if st[0].Attrs["tei.milestone"] != "pb" || st[1].Attrs["tei.choice"] != "sic" || st[2].Attrs["tei.choice"] != "corr" {
+	// The labels of literal-only rules (a page break in a paragraph, which
+	// reading is the error and which the correction) are element_data
+	// after the paragraph, the label in name, its element at Loc.
+	for i, want := range [][2]string{{"pb", "tei.milestone"}, {"sic", "tei.choice"}, {"corr", "tei.choice"}} {
+		n := bs[11+i]
+		if n.Text != want[0] || n.Attrs[gofastcore.AttrName] != want[1] || n.Attrs[gofastcore.AttrStored] != gofastcore.StoredElementData {
+			t.Errorf("label %d %+v", i, n)
+		}
+	}
+	if p := doc.Parts[len(doc.Parts)-1]; p.Kind == gofastcore.PartStored {
 		t.Errorf("stored %s", dump(doc))
 	}
 	if bad := teiCase.cite(data, doc); bad != "" {
