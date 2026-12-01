@@ -390,15 +390,20 @@ func TestProfileLinksImagesValues(t *testing.T) {
 	if bs[0].Spans[0].Href != "F1" || bs[3].Image.ID != "I1" || bs[5].Attrs[AttrAttribute] != "URL" || bs[6].Display != gofastcore.DisplayHidden {
 		t.Errorf("blocks %s", dump(doc))
 	}
-	// The link's title and the attribute its rule keeps are attribute
-	// notes after the paragraph, naming the attribute, each with the
-	// link's address as a link span over its text.
-	for i, want := range [][2]string{{"Title of F1", "commentaireLien"}, {"Fiche", "type"}} {
-		n := bs[1+i]
-		if n.Kind != gofastcore.KindNote || n.Text != want[0] || n.Attrs[gofastcore.AttrNoteType] != gofastcore.NoteAttribute ||
-			n.Attrs[AttrAttribute] != want[1] || len(n.Spans) != 1 || n.Spans[0].Href != "F1" || n.Spans[0].End != len(want[0]) {
-			t.Errorf("note %d: %+v", i, n)
-		}
+	// The link's title, text a reader is shown, is an attribute note
+	// after the paragraph with the link's address as a link span; the
+	// attribute its rule keeps, a code, is element_data there.
+	if n := bs[1]; n.Kind != gofastcore.KindNote || n.Text != "Title of F1" || n.Attrs[gofastcore.AttrNoteType] != gofastcore.NoteAttribute ||
+		n.Attrs[AttrAttribute] != "commentaireLien" || len(n.Spans) != 1 || n.Spans[0].Href != "F1" || n.Spans[0].End != len(n.Text) {
+		t.Errorf("title note: %+v", n)
+	}
+	if n := bs[2]; n.Kind != gofastcore.KindNote || n.Text != "Fiche" || n.Attrs[gofastcore.AttrStored] != gofastcore.StoredElementData ||
+		n.Attrs[gofastcore.AttrName] != "type" || n.Attrs[gofastcore.AttrNoteType] != "" || len(n.Spans) != 0 {
+		t.Errorf("element data: %+v", n)
+	}
+	// Markdown shows the title, not the code.
+	if md := doc.Markdown(); !strings.Contains(md, "[Title of F1](<F1>)") || strings.Contains(md, "Fiche") {
+		t.Errorf("markdown %q", md)
 	}
 	st := doc.Parts[len(doc.Parts)-1]
 	if st.Kind != gofastcore.PartStored || len(st.Blocks) != 1 || st.Blocks[0].Text != "raw" || st.Blocks[0].Attrs["stored"] != "custom_xml" {

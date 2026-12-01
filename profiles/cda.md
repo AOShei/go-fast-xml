@@ -27,7 +27,7 @@ Root `ClinicalDocument` in the namespace `urn:hl7-org:v3`. A
 | `paragraph` | paragraph (anchor = `ID`, `cda.style`); `paragraph/caption` its `Marker` |
 | `list`, `item` | list (ordered when `listType="ordered"`), items (anchor = `ID`); `list/caption` caption; `item/caption` label |
 | `table`, `thead`, `tbody`, `tfoot`, `tr`, `th`, `td` | rows table (anchor = `ID`; `th` and `thead` rows are header; `colspan`, `rowspan`); `table/caption` caption |
-| `content` | inline; `Bold`/`Italics` in `styleCode` as styles; a `content` with an `ID` also gives a `note` of type `attribute` after the block, whose text is the `ID` (`Attrs["attribute"]=ID`): this is what an entry's `reference value="#ID"` points at |
+| `content` | inline; `Bold`/`Italics` in `styleCode` as styles; a `content` with an `ID` also gives a stored `element_data` note after the block, whose text is the `ID` (`Attrs["name"]=ID`): this is what an entry's `reference value="#ID"` points at. `linkHtml@title` is a `note` of type `attribute` (text a reader is shown) |
 | `linkHtml` | link to `href` (its `title` in the record) |
 | `footnote` | footnote block (anchor = `ID`); `footnoteRef` superscript link to `IDREF` |
 | `renderMultiMedia` | image whose `Image.ID` is `referencedObject`, alt text its `caption` |

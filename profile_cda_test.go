@@ -69,7 +69,7 @@ heading # anchor_parent=sec-1
 paragraph #par-1 cda.part=narrative
 caption # anchor_parent=lst-1 cda.part=narrative
 list_item #it-1 cda.part=narrative
-note # anchor_parent=it-1 attribute=ID cda.part=narrative type=attribute
+note # anchor_parent=it-1 cda.part=narrative name=ID stored=element_data
 list_item # anchor_parent=lst-1 cda.part=narrative
 caption # anchor_parent=tab-1 cda.part=narrative
 table #tab-1 cda.border=1 cda.part=narrative
@@ -92,9 +92,9 @@ paragraph # anchor_parent=sec-1 cda.part=narrative element=ClinicalDocument/comp
 	if bs[15].Image == nil || bs[15].Image.ID != "img-1" {
 		t.Errorf("image %+v", bs[15].Image)
 	}
-	// The ID a content element's rule keeps is an attribute note after
-	// the item it stands in.
-	if n := bs[10]; n.Kind != gofastcore.KindNote || n.Text != "prob1" || n.Attrs[AttrAttribute] != "ID" || len(n.Spans) != 0 {
+	// The ID a content element's rule keeps, a value for programs, is
+	// element_data after the item it stands in.
+	if n := bs[10]; n.Kind != gofastcore.KindNote || n.Text != "prob1" || n.Attrs[gofastcore.AttrName] != "ID" || n.Attrs[gofastcore.AttrStored] != gofastcore.StoredElementData {
 		t.Errorf("content ID note: %+v", n)
 	}
 }

@@ -240,7 +240,7 @@ type frame struct {
 	firstSet []kv
 	own      []kv
 	// lits: the literal values an inline's rule gives (a profile's
-	// marker such as "db.element": "xref"), put on its attribute notes.
+	// marker such as "db.element": "xref"), given as element_data.
 	lits []kv
 	// textAt: where an inline's text starts in its sink's text.
 	textAt    int
@@ -2303,65 +2303,51 @@ func (e *Engine) endInline(f *frame, end int64) {
 	// A link with no text of its own (DocBook's xref, whose text a
 	// processor makes from its target) has its address nowhere else.
 	t := s.b.Text()
-	own := t[min(f.textAt, len(t)):]
-	empty := f.href != "" && len(bytes.TrimSpace(own)) == 0
-	if f.title == "" && len(f.own) == 0 && !empty {
-		if len(f.lits) > 0 {
-			e.literalRecord(f, string(own), end)
-		}
+	empty := f.href != "" && len(bytes.TrimSpace(t[min(f.textAt, len(t)):])) == 0
+	if f.title == "" && len(f.own) == 0 && len(f.lits) == 0 && !empty {
 		return
 	}
-	// What an inline element says besides its text and its address (a
-	// link's title, the attributes its rule keeps): an attribute note
-	// each, after the block it stands in as other attribute notes are,
-	// naming the attribute; a link's address is a link span over the
-	// note's text, with Options.Spans. It is the shape go-fast-html and
-	// go-fast-odf give the areas of an image map. The literal values the
-	// rule gives are no text of the file: they are Attrs of these notes.
+	// What an inline element says besides its text and its address
+	// follows the block it stands in, as other attribute notes do. Text a
+	// reader is shown (a link's title, its tooltip) is a note of type
+	// attribute naming the attribute, the link's address a link span over
+	// it with Options.Spans: the shape go-fast-html and go-fast-odf give an
+	// image map's areas. Values for programs (the attributes the rule
+	// keeps: a type, an audience, a language, a code; the literal labels
+	// of the rule, such as which of two readings is the correction; the
+	// address of a link with no text, which a reader does not see) are
+	// stored data, element_data, with the attribute or label in name:
+	// they stay at their place, after the block, and the renderers leave
+	// them out as any stored data.
 	loc := gofastcore.Location{Offset: f.start, Length: max(end-f.start, 0)}
-	note := func(text, attr string) {
-		b := gofastcore.Block{Kind: gofastcore.KindNote, Text: text, Loc: loc,
-			Attrs: map[string]string{gofastcore.AttrNoteType: gofastcore.NoteAttribute, generic.AttrAttribute: attr}}
-		for _, x := range f.lits {
-			b.Attrs[x.k] = x.v
-		}
-		if f.href != "" && e.opts.Spans {
-			b.Spans = []gofastcore.Span{{Start: 0, End: len(text), Href: f.href}}
-		}
+	put := func(b gofastcore.Block) {
 		if len(s.after) < generic.MaxPendingBlocks {
 			s.after = append(s.after, b)
 		} else {
 			e.NotesCut++
 		}
 	}
-	if empty {
-		note(f.href, source(f.rule.Link, "href"))
-	}
 	if f.title != "" {
-		note(f.title, source(f.rule.Title, "title"))
+		b := gofastcore.Block{Kind: gofastcore.KindNote, Text: f.title, Loc: loc,
+			Attrs: map[string]string{gofastcore.AttrNoteType: gofastcore.NoteAttribute, generic.AttrAttribute: source(f.rule.Title, "title")}}
+		if f.href != "" && e.opts.Spans {
+			b.Spans = []gofastcore.Span{{Start: 0, End: len(f.title), Href: f.href}}
+		}
+		put(b)
+	}
+	data := func(text, name string) {
+		put(gofastcore.Block{Kind: gofastcore.KindNote, Text: text, Loc: loc,
+			Attrs: map[string]string{gofastcore.AttrStored: gofastcore.StoredElementData, gofastcore.AttrName: name}})
+	}
+	if empty {
+		data(f.href, source(f.rule.Link, "href"))
 	}
 	for _, x := range f.own {
-		note(x.v, x.src)
+		data(x.v, x.src)
 	}
-}
-
-// literalRecord keeps what the literal values of an inline's rule say of
-// its text, when the inline has no attribute text to give as notes (TEI's
-// sic and corr, a page number written in a paragraph): a record in the
-// stored part, a note whose text is the element's text, with the values
-// in its Attrs and the element's name, as before.
-func (e *Engine) literalRecord(f *frame, text string, end int64) {
-	text = e.clean(text)
-	if text == "" {
-		return
-	}
-	name := generic.CleanName(generic.CutString(f.qname, generic.MaxNameBytes), &e.scratch)
-	attrs := map[string]string{gofastcore.AttrStored: gofastcore.StoredCustomProperty, gofastcore.AttrName: name}
 	for _, x := range f.lits {
-		attrs[x.k] = x.v
+		data(x.v, x.k)
 	}
-	e.addStored(gofastcore.Block{Kind: gofastcore.KindNote, Text: text, Attrs: attrs,
-		Loc: gofastcore.Location{Offset: f.start, Length: max(end-f.start, 0)}})
 }
 
 // lineBreak writes a line break into a sink's text: one the markup
