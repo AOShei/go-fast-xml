@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Pins go-fast-core v0.2.2** (was v0.2.1). Its `xmlscan`, with which
+  every document is read, now matches an end tag to its start tag byte
+  for byte and takes a prefix that is not declared (an element's, or an
+  attribute's that is read) as an error, as Namespaces in XML requires.
+  Over the XML sets of the shared corpus and the fixtures (12,458 files,
+  the held-out ones run and counted only), as JSON with spans, the
+  output is byte for byte the same.
 - **Pins go-fast-core v0.2.1** (was v0.2.0), for its stored kind
   `element_data` (below). Its other changes (`numbering`,
   `oleobject`, `cfb`) concern formats this library does not read.
