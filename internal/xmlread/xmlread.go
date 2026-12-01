@@ -144,6 +144,7 @@ type Reader struct {
 	stack  []*Element
 	free   []*Element
 	names  map[string]string
+	recent [16]string // the names interned last (intern)
 	ents   map[string][]byte
 	Report Report
 	ctx    context.Context
@@ -200,15 +201,25 @@ func (r *Reader) Top() *Element {
 // Offset returns the offset in the decoded text the reading has reached.
 func (r *Reader) Offset() int64 { return r.s.Offset() }
 
-// intern returns b as a string, shared between equal names.
+// intern returns b as a string, shared between equal names. The names
+// met last are looked at first, one slot for each length and first byte:
+// a document repeats a few names most of the time.
 func (r *Reader) intern(b []byte) string {
-	if s, ok := r.names[string(b)]; ok {
-		return s
+	if len(b) == 0 {
+		return ""
 	}
-	s := string(b)
-	if len(r.names) < 4096 && len(b) <= 256 {
-		r.names[s] = s
+	slot := &r.recent[(len(b)*31+int(b[0]))%len(r.recent)]
+	if *slot == string(b) {
+		return *slot
 	}
+	s, ok := r.names[string(b)]
+	if !ok {
+		s = string(b)
+		if len(r.names) < 4096 && len(b) <= 256 {
+			r.names[s] = s
+		}
+	}
+	*slot = s
 	return s
 }
 
