@@ -15,6 +15,7 @@ func TestDitaFixture(t *testing.T) {
 heading1:Installing ^install
 paragraph:How to install. ^install
 paragraph:Have Java. ^install
+note:dita ^install
 list_item1(1.):Unzip the zip. ^install
 paragraph:Anywhere. ^install
 list_item1(2.):Run it. ^install
@@ -24,7 +25,6 @@ table: ^install
 paragraph:Reused. ^install
 # stored
 note:install
-note:Java
 `
 	if got := jatsBriefAll(doc); got != want {
 		t.Errorf("blocks:\n%s\nwant:\n%s", got, want)
@@ -33,14 +33,19 @@ note:Java
 		t.Errorf("metadata %+v", md)
 	}
 	bs := blocks(doc)
-	if bs[2].Attrs["dita.in"] != "prereq" || bs[4].Attrs["dita.step"] != "info" || bs[6].Attrs["dita.note"] != "tip" ||
-		bs[7].Attrs["language"] != "bash" || bs[9].Attrs["dita.conref"] != "common.dita#c/p1" || bs[0].Attrs["dita.type"] != "task" {
+	if bs[2].Attrs["dita.in"] != "prereq" || bs[5].Attrs["dita.step"] != "info" || bs[7].Attrs["dita.note"] != "tip" ||
+		bs[8].Attrs["language"] != "bash" || bs[10].Attrs["dita.conref"] != "common.dita#c/p1" || bs[0].Attrs["dita.type"] != "task" {
 		t.Errorf("blocks %s", dump(doc))
 	}
-	if tb := bs[8].Table; tb == nil || mustJSON(tb.Rows) != `[["Option"],["-o"]]` || tb.HeaderRows != 1 {
-		t.Errorf("table %+v", bs[8])
+	if tb := bs[9].Table; tb == nil || mustJSON(tb.Rows) != `[["Option"],["-o"]]` || tb.HeaderRows != 1 {
+		t.Errorf("table %+v", bs[9])
 	}
-	if st := doc.Parts[1].Blocks; st[0].Attrs[gofastcore.AttrStored] != gofastcore.StoredCustomXML || st[1].Attrs["href"] != "java.dita" {
+	// The xref's format is an attribute note after its paragraph, the
+	// link's address a link span over it.
+	if n := bs[3]; n.Text != "dita" || n.Attrs[AttrAttribute] != "format" || len(n.Spans) != 1 || n.Spans[0].Href != "java.dita" {
+		t.Errorf("xref note %+v", n)
+	}
+	if st := doc.Parts[1].Blocks; len(st) != 1 || st[0].Attrs[gofastcore.AttrStored] != gofastcore.StoredCustomXML {
 		t.Errorf("stored %s", dump(doc))
 	}
 	if bad := ditaCase.cite(data, doc); bad != "" {

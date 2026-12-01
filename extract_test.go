@@ -449,9 +449,10 @@ func TestInvalidBytesWarning(t *testing.T) {
 }
 
 // A line break inside an inline element, after white space that is kept
-// as written, shortens that white space. The element's span and the text
-// of its record in the stored part start at its own first character, not
-// past it (which could be inside a character).
+// as written, shortens that white space. The element's span starts at its
+// own first character, not past it (which could be inside a character).
+// The link's title is an attribute note after the block, the address a
+// link span over it.
 func TestSpanAfterLineBreak(t *testing.T) {
 	p, err := LoadProfile(strings.NewReader(fuzzProfile))
 	if err != nil {
@@ -474,8 +475,10 @@ func TestSpanAfterLineBreak(t *testing.T) {
 		if b.Text != c.text || len(b.Spans) != 1 || b.Text[b.Spans[0].Start:b.Spans[0].End] != "a\u00e9z" {
 			t.Errorf("%s: text %q spans %+v", c.name, b.Text, b.Spans)
 		}
-		if len(doc.Parts) != 2 || len(doc.Parts[1].Blocks) != 1 || doc.Parts[1].Blocks[0].Text != "a\u00e9z" {
-			t.Errorf("%s: stored part %+v", c.name, doc.Parts[1:])
+		if bs := doc.Parts[0].Blocks; len(doc.Parts) != 1 || len(bs) != 2 || bs[1].Kind != gofastcore.KindNote || bs[1].Text != "t" ||
+			bs[1].Attrs[gofastcore.AttrNoteType] != gofastcore.NoteAttribute || bs[1].Attrs[AttrAttribute] != "title" ||
+			len(bs[1].Spans) != 1 || bs[1].Spans[0].Href != "h" || bs[1].Spans[0].End != 1 {
+			t.Errorf("%s: blocks %+v", c.name, doc.Parts)
 		}
 	}
 }

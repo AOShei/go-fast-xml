@@ -23,6 +23,7 @@ paragraph:About it. ^b1
 heading2:First ^ch1
 paragraph:See , site, bold and x. #p1
 footnote:Note text. #fn1
+note:s1 ^p1
 heading3:Section ^s1
 list_item1:One ^s1
 list_item1(1.):Step ^s1
@@ -41,7 +42,6 @@ paragraph:other.xml ^s1
 note:Check this. ^s1
 footnote:W10 N. Walsh DocBook 2010 #bib1
 # stored
-note:s1
 note:first use
 `
 	if got := jatsBriefAll(doc); got != want {
@@ -56,15 +56,20 @@ note:first use
 	if p := bs[3]; len(p.Spans) != 3 || p.Spans[0].Href != "https://example.org" || p.Spans[1].Style != gofastcore.StyleBold {
 		t.Errorf("spans %+v", p.Spans)
 	}
-	if bs[11].Attrs["db.admonition"] != "note" || bs[12].Attrs["language"] != "go" || bs[14].Image.ID != "a.png" ||
-		bs[19].Attrs[AttrAttribute] != "href" || bs[20].Attrs[gofastcore.AttrNoteType] != "comment" {
+	if bs[12].Attrs["db.admonition"] != "note" || bs[13].Attrs["language"] != "go" || bs[15].Image.ID != "a.png" ||
+		bs[20].Attrs[AttrAttribute] != "href" || bs[21].Attrs[gofastcore.AttrNoteType] != "comment" {
 		t.Errorf("blocks %s", dump(doc))
 	}
-	if tb := bs[16].Table; tb == nil || mustJSON(tb.Rows) != `[["H1","H2"],["a","b"]]` || tb.HeaderRows != 1 {
+	if tb := bs[17].Table; tb == nil || mustJSON(tb.Rows) != `[["H1","H2"],["a","b"]]` || tb.HeaderRows != 1 {
 		t.Errorf("table %+v", tb)
 	}
+	// The xref has no text: its address is an attribute note after its
+	// paragraph, with the profile's marker, and a link span over it.
+	if n := bs[5]; n.Attrs[AttrAttribute] != "linkend" || n.Attrs["db.element"] != "xref" || len(n.Spans) != 1 || n.Spans[0].Href != "s1" {
+		t.Errorf("xref note %+v", n)
+	}
 	st := doc.Parts[1].Blocks
-	if st[0].Attrs["href"] != "s1" || st[1].Attrs[gofastcore.AttrStored] != gofastcore.StoredCustomXML {
+	if len(st) != 1 || st[0].Attrs[gofastcore.AttrStored] != gofastcore.StoredCustomXML {
 		t.Errorf("stored %s", dump(doc))
 	}
 	if bad := docbookCase.cite(data, doc); bad != "" {

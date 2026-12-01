@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- **A link's title and the attributes an inline's rule keeps are
+  attribute notes** (Andrew, 2026-12-01), no longer a record in the
+  stored part under `custom_property`, which core v0.2.0 keeps for
+  properties an author or a program defines. Each is a `note` of type
+  `attribute` after the block the element stands in, as other attribute
+  notes are, `Attrs["attribute"]` naming the attribute it was read from,
+  with the link's address as a link span over the note's text (with
+  `Options.Spans`): the shape go-fast-html and go-fast-odf give the areas
+  of an image map. A link with no text of its own (DocBook's `xref`,
+  JATS's `inline-graphic`) gives its address so, which the record kept
+  before. Literal values of the rule (`"db.element": "xref"`) are `Attrs`
+  of these notes; an inline whose rule gives literal values only (TEI's
+  `sic` and `corr`, a page number in a paragraph) keeps them as before,
+  in a record in the stored part.
 - **Faster reading of names and rules** (P-10). The scanner's names are
   interned through a small cache of the names met last, one slot for
   each length and first byte, before the map; and a profile's rule for

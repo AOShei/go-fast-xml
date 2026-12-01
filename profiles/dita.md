@@ -34,7 +34,7 @@ are read generically (and counted) unless their names are below.
 | `simpletable`, `properties` | table (`sthead`/`prophead` header rows) |
 | `table` | CALS table |
 | `fig`, `image` | caption from `title`/`desc`; image (id = `href`, alt from `alt`) |
-| `xref` | link span to `href` as written, and a record in the stored part with `dita.keyref`, `dita.scope`, `dita.format` |
+| `xref` | link span to `href` as written; its `keyref`, `scope` and `format` are `note` blocks of type `attribute` after the block, each with the address as a link span (an `xref` with no text gives its `href` so too) |
 | `@conref`, `@conkeyref`, `@keyref` on `p`, `ph`, `keyword` | kept as written in `Attrs` (`dita.conref`...); **conref content is not resolved** |
 | `fn` | footnote, `Marker` from `callout` |
 | `draft-comment`, `required-cleanup` | `note` of type `comment`; inside a paragraph, a note after it |

@@ -51,7 +51,7 @@ them); a reader that wants one body can ignore the parts.
 | `supplementary-material`, `media` | caption block; `xlink:href` in `Attrs["jats.href"]` of the first block |
 | `xref` | link span to the target's `id` (`rid`) |
 | `ext-link`, `uri`, `pub-id`, `related-article` (in text) | link span to `xlink:href` |
-| `inline-graphic` | a record in the stored part (`custom_property`, `href` the file) |
+| `inline-graphic` | a `note` of type `attribute` after the block, whose text is the file (`xlink:href`), with a link span to it and `jats.element=inline-graphic` |
 | `italic`, `bold`, `sup`, `sub`, `monospace` | spans; `underline`, `sc`, `named-content`, `styled-content`, `abbrev` and the like stay in the text with no style |
 | `object-id` | paragraph, `jats.field=object-id` (the DOI of a figure or table) |
 | `permissions` outside `article-meta` (figures, sub-articles) | paragraphs, `jats.field` the element name, marked `jats.in=permissions` |

@@ -174,6 +174,7 @@ heading1(PART 1):General
 heading6:Definitions
 paragraph(1):The following definitions apply in this Act.
 paragraph:sample means a thing listed in the Other Act. (échantillon)
+note:act
 paragraph:2026, c. 7, s. 1
 2026, c. 9, s. 4
 heading6:Rates
@@ -189,6 +190,7 @@ formula:A × B
 paragraph:where
 paragraph(A):is the weight; and
 paragraph((b)):for pears, par unit.
+note:fr
 paragraph:[Repealed, 2026, c. 9, s. 7]
 heading2(SCHEDULE):Fruit
 paragraph:(Section 2)
