@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **`input.unread_content` is worded by core's `UnreadContentMessage`**,
+  as in every go-fast library: "2 processing instructions (not read as
+  text)", where this library wrote "2 processing instructions, not read
+  as text"; with a profile, "3 MathML formulas (their text kept as plain
+  text)", where it wrote "MathML (3 formulas) is not converted; its text
+  is kept as plain text". The numbers do not change.
 - **No block is cut by size** (go-fast is not a text splitter or chunker:
   go-fast-core's README, Series conventions, core PR #64). A paragraph,
   heading, item or comment longer than 1 MiB (`MaxBlockBytes`) was given

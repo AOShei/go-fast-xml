@@ -708,6 +708,11 @@ footnote(1):Smith J 2010 On tests Nature 1 2 10.1/x #r1
 	if f := find("x=2"); f.Kind != gofastcore.KindFormula || f.Attrs["notation"] != "plain" || f.Attrs["jats.math"] != "mathml" || !doc.Parts[1].Has(gofastcore.WarnInputUnreadContent) {
 		t.Errorf("formula %+v", f)
 	}
+	for _, w := range doc.Parts[1].Warnings {
+		if w.Code == gofastcore.WarnInputUnreadContent && w.Message != "1 MathML formula (its text kept as plain text)" {
+			t.Errorf("unread content: %q", w.Message)
+		}
+	}
 	if im := bs[slicesIndexKind(bs, gofastcore.KindImage)]; im.Image.ID != "fig1.tif" {
 		t.Errorf("image %+v", im.Image)
 	}

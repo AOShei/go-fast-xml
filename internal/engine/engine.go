@@ -2916,9 +2916,10 @@ func (e *Engine) PartWarnings(p *gofastcore.Part) {
 		p.Warn(gofastcore.SeverityInfo, gofastcore.WarnHeadingLevelClamped,
 			fmt.Sprintf("%d headings deeper than level 6 have level 6, their level in Attrs[\"level\"]", e.clamped))
 	}
-	if e.mathml > 0 {
-		p.Warn(gofastcore.SeverityWarning, gofastcore.WarnInputUnreadContent,
-			fmt.Sprintf("MathML (%d formulas) is not converted; its text is kept as plain text", e.mathml))
+	// Worded by core's UnreadContentMessage, as in every go-fast library.
+	if msg := gofastcore.UnreadContentMessage([]gofastcore.Unread{{N: e.mathml,
+		One: "MathML formula (its text kept as plain text)", Many: "MathML formulas (their text kept as plain text)"}}); msg != "" {
+		p.Warn(gofastcore.SeverityWarning, gofastcore.WarnInputUnreadContent, msg)
 	}
 }
 

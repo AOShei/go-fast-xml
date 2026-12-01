@@ -692,9 +692,10 @@ func docWarnings(doc *gofastcore.Document, rep *xmlread.Report, enc xmlenc.Resul
 			doc.Warn(gofastcore.SeverityWarning, gofastcore.WarnInputExternalReference, gofastcore.ExternalReferenceMessage(n, name))
 		}
 	}
-	if rep.PIs > 0 {
-		doc.Warn(gofastcore.SeverityWarning, gofastcore.WarnInputUnreadContent,
-			fmt.Sprintf("%s, not read as text", plural(rep.PIs, "processing instruction", "processing instructions")))
+	// Worded by core's UnreadContentMessage, as in every go-fast library.
+	if msg := gofastcore.UnreadContentMessage([]gofastcore.Unread{{N: rep.PIs,
+		One: "processing instruction (not read as text)", Many: "processing instructions (not read as text)"}}); msg != "" {
+		doc.Warn(gofastcore.SeverityWarning, gofastcore.WarnInputUnreadContent, msg)
 	}
 }
 
