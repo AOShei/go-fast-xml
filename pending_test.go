@@ -2,6 +2,7 @@ package gofastxml
 
 import (
 	"context"
+	"fmt"
 	"strconv"
 	"strings"
 	"testing"
@@ -139,5 +140,25 @@ func TestBudgetWhiteSpace(t *testing.T) {
 		if a[i] != b[i] {
 			t.Fatalf("block %d: %q and %q", i, a[i], b[i])
 		}
+	}
+}
+
+// TestQueueTakenBack: the blocks waiting for an element not yet known to
+// be a block wait in the part itself, the white space after each with
+// it; an element that then has text takes them back into its block, its
+// notes after it, and one that stays a container leaves them as blocks.
+func TestQueueTakenBack(t *testing.T) {
+	src := "<r>\n <d a=\"1\">\n  <p>w1</p>\n  <!--c-->\n  <p xml:space=\"preserve\">w2</p>   \n tail <i>it</i></d>\n <e>\n  <p>x</p>\n </e>\n</r>\n"
+	doc, err := ExtractBytes(context.Background(), []byte(src), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, b := range doc.Parts[0].Blocks {
+		got = append(got, fmt.Sprintf("%s %q %d+%d", b.Kind, b.Text, b.Loc.Offset, b.Loc.Length))
+	}
+	want := []string{`note "1" 5+9`, `paragraph "w1 w2 tail it" 5+88`, `note "c" 29+8`, `paragraph "x" 101+8`}
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Errorf("got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 }

@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- **Generic reading holds each waiting block once.** The blocks waiting
+  for an element not yet known to be a block (every block of a document
+  whose root never has text of its own) were queued, then copied into
+  the part or into the element's block. They now wait in the part
+  itself, their flags beside them and the white space after each with
+  it, and an element that turns out to be a block takes them back. The
+  output is the same, byte for byte, for every corpus file. Measured with
+  the in-process instruction counter, against the code before (best of 8
+  rounds): the 10 MiB generic benchmark 5.2 % fewer instructions and
+  40 % fewer bytes allocated (without attribute notes 3.5 % and 52 %);
+  200,000 paragraphs one per line 13.4 % and 52 %; the cases of blocks
+  waiting for an element 3.6 % fewer instructions and 15 % fewer bytes,
+  of notes waiting for a block within 0.5 % and 5 to 7 % fewer bytes.
+  Bytes are now 3 to 6 % above v0.6.3's in generic reading, where they
+  were 77 to 123 % above.
 - **White space waiting in generic reading takes only its text from the
   budget.** The white space between the children of an element not yet
   known to be a block was charged `BlockCost` (128 bytes) as if it were a
