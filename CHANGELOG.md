@@ -22,9 +22,10 @@
 - Over the corpus with spans, JSON against main: 324 of 9,300 dev files,
   111 of 3,077 held-out files and 6 of 34 test files change, each only
   in the wording of `input.external_reference` with the same numbers
-  (398 external DTD subsets, 38 `xml-stylesheet` instructions, 6
-  XInclude elements, 2 external entity references); every other file is
-  the same.
+  (the warnings changed: 398 for an external DTD subset, 38 for
+  `xml-stylesheet` instructions, 6 for XInclude elements, 2 for external
+  entity references, and 29 of HTML documents a feed embeds); every
+  other file is the same.
 
 ## v0.6.3 (2026-11-30)
 
