@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **Pins go-fast-core v0.1.33** (was v0.1.31). Of v0.1.32 and v0.1.33,
+  `ExternalReferenceMessage` bears on this library (below). `fieldcode`
+  reads Word fields; rules 8 and 9 were met in v0.6.3; `Image.Href` and
+  rule 10 (a picture before its text in one frame or shape) are not
+  taken up in this change; a table's header rows could already be all
+  its rows (`HeaderRows` is at most the number of rows).
+
 ## v0.6.3 (2026-11-30)
 
 - **A footnote written in a paragraph follows it and does not cut it**
