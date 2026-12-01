@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **The cuts of the XML scanner's bounds are one `limit.exceeded`
+  worded by core's `xmlscan.Stats.CutMessage`** ("bounds of the XML
+  scanner reached: 99488 elements nested too deep read as part of their
+  ancestor"), as in every go-fast library that reads XML; this library
+  gave each its own message. Element names the scanner keeps in part for
+  their end tags (`NamesCut`) were not reported, and now are. A value
+  cut at this library's own `MaxValueBytes` keeps its own message.
 - **An unknown `Extractor.Charset` label is ignored with a warning**, as
   go-fast-html ignores its own: `xml.charset_unsupported` (warning) names
   it, and the input is read as its byte order mark, declaration or bytes

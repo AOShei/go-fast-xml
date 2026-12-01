@@ -337,7 +337,7 @@ Part warnings are on the last part. `DraftProfile` returns its own warnings in `
 
 Core's limits: `Limits.MaxInputBytes` (default 4 GiB, `ErrLimitExceeded`); `Limits.MaxDecodedBytes` (default 1 GiB), which here bounds entity expansion; `Limits.MaxTextBytes` (default 256 MiB): every block takes `BlockCost` plus its text plus its `element` path from it, and when it is spent the part is cut there with `limit.exceeded` saying how much input was left unread.
 
-Fixed bounds of this library; those named are exported constants. Each cut is `limit.exceeded` (error) on the part, once per bound with a count:
+Fixed bounds of this library; those named are exported constants. Each cut is `limit.exceeded` (error) on the part, once per bound with a count; the cuts of the XML scanner's bounds (`MaxDepth`, `MaxAttributes`, the values of one tag within `MaxTagBytes`, element names kept for their end tags, namespace declarations, entity references kept as written) are one warning worded by go-fast-core's `xmlscan.Stats.CutMessage`, as in every go-fast library that reads XML ("bounds of the XML scanner reached: 3 attributes past the most kept of one tag not read"):
 
 | Bound | Value | What happens past it |
 |---|---|---|

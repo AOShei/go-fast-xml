@@ -735,16 +735,10 @@ func partWarnings(part *gofastcore.Part, g interface{ Counts() int }, out *gener
 			fmt.Sprintf("%s removed", plural(controls, "control character", "control characters")))
 	}
 	limit := func(msg string) { part.Warn(gofastcore.SeverityError, gofastcore.WarnLimitExceeded, msg) }
-	if stats.EntitiesCut > 0 {
-		limit(fmt.Sprintf("%s kept as written: expanding them would pass the bound on entity nesting (%d) or on the bytes entity expansion may produce",
-			plural(stats.EntitiesCut, "entity reference", "entity references"), MaxEntityDepth))
-	}
-	if stats.Flattened > 0 {
-		limit(fmt.Sprintf("%s nested deeper than %d read as part of their ancestor; their attributes were not read",
-			plural(stats.Flattened, "element", "elements"), MaxDepth))
-	}
-	if stats.AttrsCut > 0 {
-		limit(fmt.Sprintf("%s past %d on one element not read", plural(stats.AttrsCut, "attribute", "attributes"), MaxAttributes))
+	// The bounds of the scanner, in one message worded by core
+	// (xmlscan.Stats.CutMessage), as in every go-fast library.
+	if stats.Cuts() > 0 {
+		limit(stats.CutMessage())
 	}
 	if out.NotesCut > 0 {
 		limit(fmt.Sprintf("%s (attributes, comments) left out: more than %d waited for the block they stand in",
@@ -756,12 +750,8 @@ func partWarnings(part *gofastcore.Part, g interface{ Counts() int }, out *gener
 	if out.PathsCut > 0 {
 		limit(fmt.Sprintf("%s of element names longer than %d bytes cut", plural(out.PathsCut, "path", "paths"), MaxPathBytes))
 	}
-	if n := out.ValuesCut + stats.ValuesCut; n > 0 {
-		limit(fmt.Sprintf("%s longer than %d bytes (or than what was left of %d bytes for all the values of their tag) cut",
-			plural(n, "attribute value", "attribute values"), MaxValueBytes, MaxTagBytes))
-	}
-	if stats.BindingsCut > 0 {
-		limit(fmt.Sprintf("%s not read: those in scope held %d bytes", plural(stats.BindingsCut, "namespace declaration", "namespace declarations"), xmlscan.MaxBindingBytes))
+	if out.ValuesCut > 0 {
+		limit(fmt.Sprintf("%s longer than %d bytes cut", plural(out.ValuesCut, "attribute value", "attribute values"), MaxValueBytes))
 	}
 	switch {
 	case out.Stopped, out.Full:
