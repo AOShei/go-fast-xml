@@ -128,14 +128,13 @@ func TestReview5DoctypeUnclosedPI(t *testing.T) {
 	}
 }
 
-// Finding (known open item b): a paragraph over MaxBlockBytes is cut where
-// a text chunk would pass the bound, which may be at an inline tag's edge
-// in the middle of a word ("abc<b>def</b>" gives pieces "...abc" and
-// "def ..."), although white space is available just before.
+// Finding (known open item b): a paragraph over the old bound on a block
+// was cut where a text chunk would pass it, which could be in the middle
+// of a word ("abc<b>def</b>"). No block is cut now: the word is whole.
 func TestReview5LongParagraphCutMidWord(t *testing.T) {
 	for _, prof := range []string{"", r5Prof} {
 		for delta := 0; delta < 6; delta++ {
-			pre := strings.Repeat("wxyz ", (MaxBlockBytes-6)/5) + strings.Repeat("q", delta) + " "
+			pre := strings.Repeat("wxyz ", (MaxCellBytes-6)/5) + strings.Repeat("q", delta) + " "
 			src := "<r><p>" + pre + "abc<b>def</b> tail</p></r>"
 			doc := r5Extract(t, prof, src, nil)
 			whole := false
@@ -143,7 +142,7 @@ func TestReview5LongParagraphCutMidWord(t *testing.T) {
 				whole = whole || strings.Contains(b.Text, "abcdef")
 			}
 			if !whole {
-				t.Errorf("profile %v, delta %d: the word \"abcdef\" is cut between two Continued pieces", prof != "", delta)
+				t.Errorf("profile %v, delta %d: the word \"abcdef\" is cut", prof != "", delta)
 			}
 		}
 	}

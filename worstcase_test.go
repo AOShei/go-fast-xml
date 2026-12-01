@@ -141,19 +141,24 @@ func TestHugeTextNode(t *testing.T) {
 		src = append(src, word...)
 	}
 	src = append(src, "</p></doc>"...)
+	// One block, whole: no block is cut by size.
 	doc := timed(t, src, nil, 20*time.Second)
 	bs := doc.Parts[0].Blocks
-	if len(bs) < 64 {
-		t.Fatalf("%d blocks", len(bs))
+	if len(bs) != 1 || bs[0].Continued || len(bs[0].Text) != len(src)-len("<doc><p></p></doc>")-1 {
+		t.Fatalf("%d blocks, the first of %d bytes", len(bs), len(bs[0].Text))
 	}
-	for i, b := range bs {
-		if len(b.Text) > MaxBlockBytes || b.Continued != (i > 0) {
-			t.Fatalf("block %d: %d bytes, continued %v", i, len(b.Text), b.Continued)
-		}
-		if !strings.HasPrefix(b.Text, "lorem") && i > 0 && !strings.HasPrefix(b.Text, "ipsum") && !strings.HasPrefix(b.Text, "dolor") &&
-			!strings.HasPrefix(b.Text, "sit") && !strings.HasPrefix(b.Text, "amet") {
-			t.Fatalf("block %d not cut at white space: %q", i, b.Text[:20])
-		}
+	if bs[0].Loc.Offset != int64(len("<doc>")) || bs[0].Loc.Length != int64(len(src)-len("<doc></doc>")) {
+		t.Errorf("location %+v", bs[0].Loc)
+	}
+	// Under a text budget smaller than the text, the block is cut at the
+	// budget, whole up to there, and limit.exceeded says reading stopped.
+	doc = timed(t, src, &gofastcore.Options{Limits: gofastcore.Limits{MaxTextBytes: 8 << 20}}, 20*time.Second)
+	bs = doc.Parts[0].Blocks
+	if len(bs) != 1 || len(bs[0].Text) > 8<<20 || len(bs[0].Text) < 7<<20 || !strings.HasPrefix(bs[0].Text, "lorem ipsum") {
+		t.Fatalf("budget: %d blocks, the first of %d bytes", len(bs), len(bs[0].Text))
+	}
+	if !hasLimit(doc, "text budget") {
+		t.Errorf("budget: warnings %+v", doc.Parts[0].Warnings)
 	}
 }
 

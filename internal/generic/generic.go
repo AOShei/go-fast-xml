@@ -12,10 +12,12 @@
 // text comes, which may follow child elements whose own blocks are
 // already made. Those blocks wait in a queue while any ancestor is
 // undecided, and are taken into the ancestor's block if it turns out to
-// be a text element. The queue is bounded (MaxPendingBytes): past it,
-// every undecided element still open is taken for a container and the
-// queue is written out; such an element that has text after that point
-// gives a block from there on.
+// be a text element. The queue, as every block, is bounded by the text
+// budget: what waits is text the document will hold. When the text that
+// waits, or the block being built, would pass what the budget has left,
+// the text is cut there and reading stops (Out.Full); no block is cut
+// into pieces (go-fast is not a text splitter: go-fast-core's README,
+// Series conventions).
 package generic
 
 import (
@@ -31,11 +33,6 @@ import (
 
 // Fixed bounds. What they cut is reported with limit.exceeded.
 const (
-	// MaxBlockBytes bounds the text of one block. A longer text is split
-	// into blocks marked Continued between the scanner's pieces (which
-	// end after white space where there is some); white space at a cut
-	// is dropped, as at a block's ends.
-	MaxBlockBytes = 1 << 20
 	// MaxNameBytes bounds an element or attribute name as it appears in
 	// Attrs.
 	MaxNameBytes = 256
@@ -44,9 +41,14 @@ const (
 	MaxPathBytes = MaxNameBytes * 16
 	// MaxValueBytes bounds the text of an attribute's note and an anchor.
 	MaxValueBytes = 1 << 20
-	// MaxPendingBytes and MaxPendingBlocks bound the blocks that wait for
-	// an undecided ancestor (see the package comment).
-	MaxPendingBytes  = 4 << 20
+	// MaxCellBytes bounds a text that is not a block of its own: a table
+	// cell, a value, a label, an embedded document's content and its
+	// fallback text. A longer one is cut there (limit.exceeded). A block
+	// is never cut: it is bounded only by the text budget.
+	MaxCellBytes = 1 << 20
+	// MaxPendingBlocks bounds the notes (attribute notes, comments) that
+	// wait for the block they stand in, which follow it once it ends:
+	// past it, further notes of that block are left out (Out.NotesCut).
 	MaxPendingBlocks = 8192
 	// MaxLangBytes bounds the root's xml:lang taken for the document's
 	// language; a longer one is an attribute note.
@@ -74,16 +76,15 @@ type Out struct {
 	// offset reading had reached.
 	Stopped   bool
 	StoppedAt int64
+	// Full is set when text being read would pass what the budget has
+	// left: it is cut there, reading stops, and what is open is written
+	// out as far as the budget goes.
+	Full bool
 	// Counts of cuts by the fixed bounds.
 	NamesCut, PathsCut, ValuesCut int
-	// Splits counts texts split into Continued blocks.
-	Splits int
-	// PendingCut counts cuts by MaxPendingBlocks and MaxPendingBytes that
-	// show in the output: a block given as a piece because more than
-	// MaxPendingBlocks notes waited for it, and an element taken for a
-	// container because the queue passed its bound, which then had text
-	// of its own.
-	PendingCut int
+	// NotesCut counts the notes left out because MaxPendingBlocks notes
+	// already waited for the block they stand in.
+	NotesCut int
 	// Hint is the room for blocks the part is given when its first block
 	// is added (see BlocksHint); zero lets the part grow from nothing.
 	Hint int
@@ -103,6 +104,23 @@ func (o *Out) Add(b gofastcore.Block) bool {
 	}
 	o.Append(b)
 	return true
+}
+
+// Spent reports whether reading is to stop: the budget is spent, or
+// text being read would pass it (Full).
+func (o *Out) Spent() bool { return o.Stopped || o.Full }
+
+// Fit returns t, or as much of it as a text of n bytes being built may
+// take, held more bytes waiting to be written besides, within what the
+// budget has left (with a block's cost and its element path). When t is
+// cut, Full is set: the text ends there and reading stops.
+func (o *Out) Fit(t []byte, n, held int) []byte {
+	room := o.Budget.Left() - int64(held) - gofastcore.BlockCost - MaxPathBytes - int64(n)
+	if int64(len(t)) <= room {
+		return t
+	}
+	o.Full = true
+	return t[:len(charset.CutUTF8(t, int(max(room, 0))))]
 }
 
 // Append appends b to the part, its cost already taken. The first block
@@ -164,11 +182,8 @@ type frame struct {
 	path   string // computed when needed
 	pathOK bool
 	start  int64 // where its block starts
-	pieces int   // blocks already given for its text
 	anchor string
 	id     string // the element's own identifier, read at its start
-	// forced: taken for a container because the queue passed its bound.
-	forced bool
 }
 
 type item struct {
@@ -187,16 +202,15 @@ type Generic struct {
 	queue []item
 	qSize int
 
-	owner   int // depth of the text element whose block is being built, or -1
-	b       Builder
-	after   []gofastcore.Block // notes and comments that follow the owner's block
-	pieceAt int64              // where the next piece of the owner's block starts
-	word    WordMark           // where the owner's last word starts
+	owner     int // depth of the text element whose block is being built, or -1
+	b         Builder
+	after     []gofastcore.Block // notes and comments that follow the owner's block
+	afterSize int                // their bytes, with BlockCost each
+	blockAt   int64              // where the owner's block starts
 
 	cb       Builder // a comment
 	inCom    bool
 	comStart int64
-	comParts int
 	comInner bool // the comment began inside a text element
 
 	paths   map[string]string
@@ -211,7 +225,37 @@ func New(out *Out, opts Options) *Generic {
 }
 
 // Stop implements xmlread.Handler.
-func (g *Generic) Stop() bool { return g.out.Stopped }
+func (g *Generic) Stop() bool { return g.out.Spent() }
+
+// held is the bytes that wait to be written: the queue, and the notes
+// that follow the owner's block.
+func (g *Generic) held() int { return g.qSize + g.afterSize }
+
+// keepNotes takes the notes of after past n, those just made, as notes
+// that follow the owner's block: at most MaxPendingBlocks, the rest left
+// out and counted.
+func (g *Generic) keepNotes(n int) {
+	for _, b := range g.after[n:] {
+		g.afterSize += len(b.Text) + gofastcore.BlockCost
+	}
+	if len(g.after) > MaxPendingBlocks {
+		g.out.NotesCut += len(g.after) - MaxPendingBlocks
+		for _, b := range g.after[MaxPendingBlocks:] {
+			g.afterSize -= len(b.Text) + gofastcore.BlockCost
+		}
+		clear(g.after[MaxPendingBlocks:])
+		g.after = g.after[:MaxPendingBlocks]
+	}
+	g.checkHeld()
+}
+
+// checkHeld stops reading when what waits passes what the budget has
+// left: it could not all be written.
+func (g *Generic) checkHeld() {
+	if int64(g.held()+g.b.Len()) > g.out.Budget.Left() {
+		g.out.Full = true
+	}
+}
 
 func (g *Generic) frameAt(depth int) *frame {
 	if depth == 0 {
@@ -232,13 +276,11 @@ func (g *Generic) StartElement(r *xmlread.Reader, e *xmlread.Element) {
 	f := &g.stack[len(g.stack)-1]
 	if g.owner > 0 {
 		f.state = inline
+		n := len(g.after)
 		g.after = g.attrNotes(len(g.stack), g.after)
-		if o := g.frameAt(g.owner); o.anchor == "" && o.pieces == 0 {
+		g.keepNotes(n)
+		if o := g.frameAt(g.owner); o.anchor == "" {
 			o.anchor = f.id // the identifier of an element in the block
-		}
-		if len(g.after) > MaxPendingBlocks {
-			g.out.PendingCut++
-			g.cutOwner(e.Start) // the notes waiting for the block are bounded too
 		}
 		return
 	}
@@ -249,9 +291,7 @@ func (g *Generic) StartElement(r *xmlread.Reader, e *xmlread.Element) {
 	}
 	f = &g.stack[len(g.stack)-1]
 	f.qStart = n + len(notes)
-	if g.overBound() {
-		g.flush(false)
-	}
+	g.checkHeld()
 }
 
 // EndElement implements xmlread.Handler.
@@ -289,92 +329,14 @@ func (g *Generic) Text(r *xmlread.Reader, t []byte, start, end int64) {
 				case !last.space:
 					g.enqueue(item{space: true})
 				}
-				if g.overBound() {
-					g.flush(false)
-				}
+				g.checkHeld()
 			}
 			return
 		}
 		g.becomeText(d, start)
 	}
-	if g.b.Len() > 0 && g.b.Len()+len(t) > MaxBlockBytes {
-		// The block is cut where this token starts, so each piece has
-		// the source span of its own text.
-		g.cutOwner(start)
-	}
-	pos0, trail := g.b.Pos(), g.b.Trail()
-	g.b.Append(t, preserve)
-	g.word.Note(&g.b, t, start, end, pos0, trail, g.out.UTF8)
-	if len(g.b.Text()) > MaxBlockBytes {
-		g.splitOwner(start) // a token longer than a block: not from the scanner's input
-	}
-}
-
-// cutOwner gives the owner's text so far as a piece ending at offset at,
-// with the notes and comments that follow it, and writes out everything
-// before it. White space at the cut is dropped, as at a block's ends.
-func (g *Generic) cutOwner(at int64) {
-	f := g.frameAt(g.owner)
-	g.out.Splits++
-	// Cut at the last white space already held, where the word after it
-	// starts in the file is known: that word is kept whole for the next
-	// piece, which starts where it does.
-	pos := -1
-	if g.word.OK {
-		pos = g.word.Pos
-	}
-	end := at
-	text, kept := g.b.SplitWord(pos)
-	if kept {
-		end = g.word.At
-	}
-	g.word.OK = false
-	if text != "" {
-		g.enqueue(item{block: g.paragraph(f, text, end)})
-		f.pieces++
-	}
-	g.pieceAt = end
-	for _, b := range g.after {
-		g.enqueue(item{block: b})
-	}
-	g.after = g.after[:0]
-	g.flush(true)
-}
-
-// WordMark records where the last word of a text being built starts: in
-// the file (At) and in the text (Pos), when both are known (OK). A long
-// text cut while reading is cut there, so that no word is cut in two
-// and each piece's span holds its text.
-type WordMark struct {
-	At  int64
-	Pos int
-	OK  bool
-}
-
-// Note updates m for the text t, at [start,end) in the file, just
-// appended to b; pos0 and trail are b.Pos() and b.Trail() before the
-// append. utf8: the file's bytes are the text's, so that a token as long
-// as its span holds no reference and no line end changed.
-func (m *WordMark) Note(b *Builder, t []byte, start, end int64, pos0 int, trail, utf8 bool) {
-	i := bytes.LastIndexAny(t, " \t\n\r\f\v")
-	if i < 0 {
-		if pos0 == 0 || trail { // the word starts with this token
-			*m = WordMark{At: start, Pos: pos0, OK: true}
-		}
-		return
-	}
-	tail := len(t) - i - 1
-	exact := int64(len(t)) == end-start && (utf8 || isASCII(t))
-	*m = WordMark{At: end - int64(tail), Pos: len(b.Text()) - tail, OK: exact}
-}
-
-func isASCII(t []byte) bool {
-	for _, c := range t {
-		if c >= 0x80 {
-			return false
-		}
-	}
-	return true
+	// The block is whole however long, within the text budget.
+	g.b.Append(g.out.Fit(t, g.b.Len(), g.held()), preserve)
 }
 
 func spaceOnly(t []byte) bool {
@@ -392,25 +354,16 @@ func (g *Generic) becomeText(d int, at int64) {
 	f := g.frameAt(d)
 	g.owner = d
 	g.b.Reset()
-	g.word.OK = false
-	g.after = g.after[:0]
-	f.pieces = 0
+	g.after, g.afterSize = g.after[:0], 0
 	f.anchor = f.id
 	if f.state != undecided {
-		if f.forced {
-			// Taken for a container at the queue's bound, it has text:
-			// it gives a block from here on, not one block.
-			f.forced = false
-			g.out.PendingCut++
-		}
 		f.state, f.start = textual, at
-		g.pieceAt = at
+		g.blockAt = at
 		return
 	}
 	f.state, f.start = textual, f.el.Start
-	g.pieceAt = f.start
-	// The waiting items leave the queue first: taking them in may cut the
-	// block, which writes the queue out.
+	g.blockAt = f.start
+	// The waiting items leave the queue, taken into the block.
 	g.taken = append(g.taken[:0], g.queue[f.qStart:]...)
 	for _, it := range g.taken {
 		g.qSize -= len(it.block.Text) + gofastcore.BlockCost
@@ -424,9 +377,6 @@ func (g *Generic) becomeText(d int, at int64) {
 		case it.space:
 			g.b.Space()
 		case it.para:
-			if g.b.Len() > 0 && g.b.Len()+len(it.block.Text)+2 > MaxBlockBytes {
-				g.cutOwner(it.block.Loc.Offset)
-			}
 			if it.lead {
 				g.b.Space()
 			}
@@ -438,7 +388,9 @@ func (g *Generic) becomeText(d int, at int64) {
 				f.anchor = it.block.Loc.Anchor
 			}
 		default:
+			n := len(g.after)
 			g.after = append(g.after, it.block)
+			g.keepNotes(n)
 		}
 	}
 	clear(g.taken)
@@ -450,14 +402,14 @@ func (g *Generic) emitOwner(end int64) {
 	f := g.frameAt(g.owner)
 	lead, trail := g.b.Lead(), g.b.Trail()
 	if text := g.b.String(); text != "" {
-		g.enqueue(item{block: g.paragraph(f, text, end), para: f.pieces == 0, lead: lead, trail: trail})
+		g.enqueue(item{block: g.paragraph(f, text, end), para: true, lead: lead, trail: trail})
 	}
 	for _, b := range g.after {
 		g.enqueue(item{block: b})
 	}
-	g.after = g.after[:0]
+	clear(g.after)
+	g.after, g.afterSize = g.after[:0], 0
 	g.b.Reset()
-	g.word.OK = false
 	if g.owner == 0 {
 		g.doc.state = container
 	}
@@ -466,60 +418,25 @@ func (g *Generic) emitOwner(end int64) {
 
 func (g *Generic) paragraph(f *frame, text string, end int64) gofastcore.Block {
 	b := gofastcore.Block{Kind: gofastcore.KindParagraph, Origin: gofastcore.OriginInferred, Text: text,
-		Continued: f.pieces > 0,
-		Loc:       gofastcore.Location{Offset: g.pieceAt, Length: max(end-g.pieceAt, 0), Anchor: f.anchor}}
-	if f.pieces > 0 {
-		b.Loc.Anchor = ""
-	}
+		Loc: gofastcore.Location{Offset: g.blockAt, Length: max(end-g.blockAt, 0), Anchor: f.anchor}}
 	if f.el != nil {
 		b.Attrs = map[string]string{AttrElement: g.path(g.owner)}
 	}
 	return b
 }
 
-// splitOwner gives the first piece of an owner's text that has grown past
-// MaxBlockBytes, and writes out everything before it.
-func (g *Generic) splitOwner(at int64) {
-	f := g.frameAt(g.owner)
-	for len(g.b.Text()) > MaxBlockBytes {
-		piece := g.b.Split(MaxBlockBytes)
-		g.word.OK = false
-		g.out.Splits++
-		if piece != "" {
-			g.enqueue(item{block: g.paragraph(f, piece, at)})
-			f.pieces++
-			g.pieceAt = at
-		}
-		for _, b := range g.after {
-			g.enqueue(item{block: b})
-		}
-		g.after = g.after[:0]
-	}
-	g.flush(true)
-}
-
 // Comment implements xmlread.Handler.
 func (g *Generic) Comment(r *xmlread.Reader, t []byte, final bool, start, end int64) {
 	if !g.inCom {
-		g.inCom, g.comStart, g.comParts = true, start, 0
+		g.inCom, g.comStart = true, start
 		g.comInner = g.owner > 0
 		if g.owner == 0 {
 			g.emitOwner(start)
 		}
 		g.cb.Reset()
 	}
-	if g.cb.Len() > 0 && g.cb.Len()+len(t) > MaxBlockBytes {
-		// A long comment is cut between the scanner's pieces, each of
-		// which has its own span.
-		g.comment(g.cb.String(), start)
-		g.cb.Reset()
-		g.comStart = start
-	}
-	g.cb.Append(t, true)
-	for len(g.cb.Text()) > MaxBlockBytes {
-		g.comment(g.cb.Split(MaxBlockBytes), end) // a piece longer than a block: not from the scanner's input
-		g.comStart = end
-	}
+	// The comment is whole however long, within the text budget.
+	g.cb.Append(g.out.Fit(t, g.cb.Len(), g.held()+g.b.Len()), true)
 	if final {
 		g.comment(g.cb.String(), end)
 		g.cb.Reset()
@@ -531,16 +448,13 @@ func (g *Generic) comment(text string, end int64) {
 	if text == "" {
 		return
 	}
-	b := gofastcore.Block{Kind: gofastcore.KindNote, Text: text, Continued: g.comParts > 0,
+	b := gofastcore.Block{Kind: gofastcore.KindNote, Text: text,
 		Attrs: map[string]string{gofastcore.AttrStored: gofastcore.StoredMarkupComment},
 		Loc:   gofastcore.Location{Offset: g.comStart, Length: max(end-g.comStart, 0)}}
-	g.comParts++
-	if g.comInner && g.owner > 0 && len(g.after) >= MaxPendingBlocks {
-		g.out.PendingCut++
-		g.cutOwner(g.comStart)
-	}
 	if g.comInner && g.owner > 0 {
+		n := len(g.after)
 		g.after = append(g.after, b)
+		g.keepNotes(n)
 		return
 	}
 	g.enqueue(item{block: b})
@@ -553,16 +467,12 @@ func (g *Generic) enqueue(it item) {
 	g.queue = append(g.queue, it)
 	g.qSize += len(it.block.Text) + gofastcore.BlockCost
 	g.peak = max(g.peak, len(g.queue))
-}
-
-// overBound reports whether the queue has passed its bound.
-func (g *Generic) overBound() bool {
-	return g.qSize > MaxPendingBytes || len(g.queue) > MaxPendingBlocks
+	g.checkHeld()
 }
 
 // flush writes out the blocks no undecided element can still take in. It
 // takes every undecided element for a container, and writes out all, when
-// forced or when the queue has passed its bound.
+// forced (at the end).
 func (g *Generic) flush(force bool) {
 	n := len(g.queue)
 	if n == 0 {
@@ -576,11 +486,10 @@ func (g *Generic) flush(force bool) {
 		}
 	}
 	if u >= 0 {
-		if force || g.overBound() {
+		if force {
 			for i := u; i < len(g.stack); i++ {
 				if g.stack[i].state == undecided {
 					g.stack[i].state = container
-					g.stack[i].forced = !force
 				}
 			}
 		} else {

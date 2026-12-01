@@ -139,7 +139,7 @@ func (d *docCap) put(b []byte) {
 	if d.cut {
 		return
 	}
-	bound := generic.MaxBlockBytes
+	bound := generic.MaxCellBytes
 	if d.base64 {
 		bound = MaxAttachmentBytes
 		// White space between the lines of base64 is not kept.
@@ -247,8 +247,8 @@ func (d *docCap) sinkText(t []byte) {
 	if s.cut {
 		return
 	}
-	if s.b.Len()+len(t) > generic.MaxBlockBytes {
-		t = t[:cutAt(t, generic.MaxBlockBytes-s.b.Len())]
+	if s.b.Len()+len(t) > generic.MaxCellBytes {
+		t = t[:cutAt(t, generic.MaxCellBytes-s.b.Len())]
 		s.cut, d.cut = true, true
 	}
 	s.b.Append(t, false)
@@ -344,8 +344,8 @@ func (e *Engine) endDocument(f *frame, cstart, end int64) blockRef {
 	d.buf = nil
 	if d.raw {
 		n := cstart - d.from
-		if n > generic.MaxBlockBytes {
-			n, d.cut = generic.MaxBlockBytes, true
+		if n > generic.MaxCellBytes {
+			n, d.cut = generic.MaxCellBytes, true
 		}
 		if n > 0 {
 			data = e.opts.Raw(d.from, d.from+n)

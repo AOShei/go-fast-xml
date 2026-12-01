@@ -112,46 +112,6 @@ func (b *Builder) String() string {
 	return string(bytes.TrimFunc(b.Text(), unicode.IsSpace))
 }
 
-// Split takes the first piece of a text longer than limit, cut at white
-// space where there is some in the last half of the piece, else at a
-// character boundary, and keeps the rest.
-func (b *Builder) Split(limit int) string {
-	text, _, _, _ := b.Cut(b.CutPoint(limit))
-	return text
-}
-
-// WordCut returns where to Cut the text so that the word starting at pos
-// is kept whole for what continues it, or -1: pos is where the caller
-// knows a word to start in Text() (its source offset is known), and the
-// cut is at the text's last white space when that is just before pos and
-// no white space is held after the word. The text before the cut must
-// have some.
-func (b *Builder) WordCut(pos int) int {
-	t := b.Text()
-	if b.Trail() || pos <= 1 || pos > len(t) {
-		return -1
-	}
-	i := bytes.LastIndexAny(t, " \n\t")
-	if i != pos-1 || len(bytes.TrimRightFunc(t[:i], unicode.IsSpace)) == 0 {
-		return -1
-	}
-	return i
-}
-
-// SplitWord takes the text up to its last white space as a piece and
-// keeps the word after it, which what comes next continues: a text cut
-// where a token starts is not cut inside a word. pos is as in WordCut; a
-// text WordCut finds no cut in is taken whole (kept is false).
-func (b *Builder) SplitWord(pos int) (piece string, kept bool) {
-	if at := b.WordCut(pos); at >= 0 {
-		piece, _, _, _ = b.Cut(at)
-		return piece, true
-	}
-	piece = b.String()
-	b.Reset()
-	return piece, false
-}
-
 // Clean returns s with the text conventions applied, white space
 // collapsed and trimmed, and the counts of what was removed.
 // When nothing changes, s itself is returned.

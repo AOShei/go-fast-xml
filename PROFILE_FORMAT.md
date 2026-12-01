@@ -134,7 +134,7 @@ decoded text, media type `application/xhtml+xml; charset=utf-8`.
 Namespace declarations in scope but outside the element are not added.
 The child's name is the element and its parent and the anchor of the
 enclosing identified element (`item/description#guid`, the anchor cut to
-256 bytes). At most 1 MiB (`MaxBlockBytes`) is handed over; a longer
+256 bytes). At most 1 MiB (`MaxCellBytes`) is handed over; a longer
 content is cut there, with `limit.exceeded`.
 
 The rule's **fallback** is a `block` of kind `paragraph` with the rule's
@@ -264,10 +264,8 @@ element so far) as well as those to come.
   and as external DTDs and stylesheets are reported. Its `href` stays as
   text: the block of its rule (DocBook reads it as a paragraph whose
   text is the `href`), or an attribute note when it has no rule.
-- Inline styles and links become `Spans` when `Options.Spans` is set (in a
-  block split into `Continued` pieces, each span is on the piece that
-  holds it, and a span across the cut is in both, with each piece's
-  offsets); in a
+- Inline styles and links become `Spans` when `Options.Spans` is set (a
+  block is never split by size, so each span is whole in it); in a
   table, a cell's link goes to `Table.Cells` (also with `Options.Spans`,
   as core defines).
 - An item of an ordered list with no `marker` has its number (`1.`) as
@@ -287,8 +285,8 @@ to its place in the file:
 
 - `Loc.Offset` and `Loc.Length` cover the block's element in the source
   (from the start of its start tag to the end of its end tag), in bytes of
-  the file, as go-fast-html defines offsets. A block split into
-  `Continued` pieces has the offsets of its own piece. A table's `Loc`
+  the file, as go-fast-html defines offsets. No block is split by size.
+  A table's `Loc`
   covers the table element; a heading's covers its title element; a block
   made from an attribute covers the element that holds it; an item covers
   the item element; stray text covers the text.
