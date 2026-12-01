@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Pins go-fast-core v0.2.1** (was v0.2.0), for its stored kind
+  `element_data` (below). Its other changes (`numbering`,
+  `oleobject`, `cfb`) concern formats this library does not read.
 - **A feed's `generator` is `Metadata.Application`** (Andrew,
   2026-12-01), as TEI's `appInfo/application` is: the program that made
   the file is metadata (core v0.2.0). It was `Extra["feed.generator"]`;
