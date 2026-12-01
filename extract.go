@@ -78,6 +78,11 @@ const (
 // profile, structure.heading_level_clamped. Profile reading adds
 // WarnUnmappedElements, WarnUnmappedAttributes and WarnSkippedElements.
 const (
+	// WarnCharsetUnsupported (warning): Extractor.Charset names no
+	// encoding this library decodes, and it was ignored: the input was
+	// read as its byte order mark, declaration or bytes say. The same
+	// event as go-fast-html's html.charset_unsupported for its Charset.
+	WarnCharsetUnsupported = "xml.charset_unsupported"
 	// WarnEntitiesAssumed (info): references to entities the file does
 	// not declare, in a file with an external DTD subset, were read as
 	// the characters HTML 4 gives those names (its 252 character
@@ -162,22 +167,24 @@ type Extractor struct {
 	// gives it ("windows-1251", "shift_jis"). It is used whatever the XML
 	// declaration names or the bytes suggest; a byte order mark still
 	// overrides it, as with go-fast-html's Charset. A label that names no
-	// encoding this library decodes is an error (ErrUnsupported) before
-	// anything is read. Empty means none.
+	// encoding this library decodes is ignored, with the warning
+	// xml.charset_unsupported, as go-fast-html ignores it. Empty means
+	// none.
 	Charset string
 }
 
 // charset returns the encoding Charset names; given is false when it is
-// empty.
-func (e *Extractor) charset() (enc charset.Encoding, given bool, err error) {
+// empty or names no encoding decoded here, and ignored is then the label
+// that was ignored.
+func (e *Extractor) charset() (enc charset.Encoding, given bool, ignored string) {
 	if e.Charset == "" {
-		return enc, false, nil
+		return enc, false, ""
 	}
 	enc, ok := charset.Lookup(e.Charset)
 	if !ok {
-		return enc, false, fmt.Errorf("gofastxml: Extractor.Charset %q names no encoding this library decodes: %w", e.Charset, gofastcore.ErrUnsupported)
+		return enc, false, generic.CleanName(generic.CutString(strings.TrimSpace(e.Charset), 64), new(generic.Builder))
 	}
-	return enc, true, nil
+	return enc, true, ""
 }
 
 var _ gofastcore.Extractor = (*Extractor)(nil)
@@ -253,10 +260,7 @@ func (e *Extractor) extract(ctx context.Context, r io.ReaderAt, size int64, opts
 	if opts != nil {
 		o = *opts
 	}
-	override, given, err := e.charset()
-	if err != nil {
-		return nil, err
-	}
+	override, given, ignored := e.charset()
 	if r == nil {
 		return nil, fmt.Errorf("gofastxml: no input to read: %w", gofastcore.ErrMalformed)
 	}
@@ -392,6 +396,11 @@ func (e *Extractor) extract(ctx context.Context, r io.ReaderAt, size int64, opts
 		doc.Metadata.Extra[ExtraProfile] = d.used.Name()
 	}
 	docWarnings(doc, rep, enc, dec, stats)
+	if ignored != "" {
+		// As go-fast-html words it for its Charset.
+		doc.Warn(gofastcore.SeverityWarning, WarnCharsetUnsupported,
+			fmt.Sprintf("the encoding %q was given with the input and is not decoded; it was ignored", ignored))
+	}
 	at := rd.Offset()
 	last := parts[len(parts)-1]
 	if last.Kind == gofastcore.PartStored {
@@ -414,7 +423,7 @@ func (e *Extractor) extract(ctx context.Context, r io.ReaderAt, size int64, opts
 		children(doc, d.eng)
 		if childCut > 0 {
 			last.Warn(gofastcore.SeverityError, gofastcore.WarnLimitExceeded,
-				fmt.Sprintf("the decode budget (Limits.MaxDecodedBytes) was spent; %s not handed to the child extractor and kept in the body", plural(childCut, "embedded document was", "embedded documents were")))
+				gofastcore.DecodeLimitMessage(plural(childCut, "embedded document was", "embedded documents were")+" not handed to the child extractor and kept in the body"))
 		}
 	}
 	partWarnings(last, d, out, rep, enc, dec, stats, runErr, at, size)
@@ -455,6 +464,9 @@ func mergeMetadata(dst, src *gofastcore.Metadata) {
 	}
 	if src.Language != "" {
 		dst.Language = src.Language
+	}
+	if src.Application != "" {
+		dst.Application = src.Application
 	}
 	if !src.Created.IsZero() {
 		dst.Created = src.Created
@@ -556,13 +568,18 @@ func sourceOffsets(parts []*gofastcore.Part, locs []engine.ChildLoc, dec *xmlenc
 }
 
 // childExtracted reports whether ExtractChild extracted the document, or
-// returned the stub of one it did not.
+// returned the stub of one it did not: a stub has no parts and says why,
+// the depth limit with limit.exceeded (core v0.2.0).
 func childExtracted(c *gofastcore.Document) bool {
 	for _, w := range c.Warnings {
 		switch w.Code {
 		case gofastcore.WarnChildNotExtracted, gofastcore.WarnChildUnsupported,
 			gofastcore.WarnChildEncrypted, gofastcore.WarnChildFailed:
 			return false
+		case gofastcore.WarnLimitExceeded:
+			if len(c.Parts) == 0 {
+				return false
+			}
 		}
 	}
 	return true
@@ -672,18 +689,22 @@ func docWarnings(doc *gofastcore.Document, rep *xmlread.Report, enc xmlenc.Resul
 			fmt.Sprintf("%s where the markup is not well formed read leniently (mismatched or unclosed tags, a stray < or &, attributes without quotes or values, references to an entity inside its own replacement)",
 				plural(n, "place", "places")))
 	}
-	// One warning for each kind, worded by core's ExternalReferenceMessage
-	// as in every go-fast library: "2 references to files or addresses
-	// outside the document (external entity references); nothing was
-	// fetched".
+	// One warning for the document, naming every kind, worded by core's
+	// ExternalReferenceMessage as in every go-fast library: "3 references
+	// to files or addresses outside the document (an external DTD subset,
+	// external entity references); nothing was fetched".
+	total, kinds := 0, make([]string, 0, len(rep.External))
 	for kind, n := range rep.External {
-		if n > 0 {
-			name := xmlread.RefKindNames[kind][1]
-			if n == 1 {
-				name = xmlread.RefKindNames[kind][0]
-			}
-			doc.Warn(gofastcore.SeverityWarning, gofastcore.WarnInputExternalReference, gofastcore.ExternalReferenceMessage(n, name))
+		switch {
+		case n == 1:
+			kinds = append(kinds, xmlread.RefKindNames[kind][0])
+		case n > 1:
+			kinds = append(kinds, xmlread.RefKindNames[kind][1])
 		}
+		total += n
+	}
+	if total > 0 {
+		doc.Warn(gofastcore.SeverityWarning, gofastcore.WarnInputExternalReference, gofastcore.ExternalReferenceMessage(total, strings.Join(kinds, ", ")))
 	}
 	// Worded by core's UnreadContentMessage, as in every go-fast library.
 	if msg := gofastcore.UnreadContentMessage([]gofastcore.Unread{{N: rep.PIs,
@@ -703,27 +724,27 @@ func partWarnings(part *gofastcore.Part, g interface{ Counts() int }, out *gener
 			fmt.Sprintf("%s to entities the file does not declare kept in the text as written", plural(rep.Undeclared, "reference", "references")))
 	}
 	controls := g.Counts()
+	// One text.unmapped_glyphs for the part, naming each kind (core
+	// v0.2.0: a shared code once per part).
+	var unmapped []string
 	if n := stats.InvalidUTF8 + dec.Invalid(); n > 0 {
-		part.Warn(gofastcore.SeverityWarning, gofastcore.WarnTextUnmappedGlyphs, invalidMessage(n, encodingName(enc)))
+		unmapped = append(unmapped, invalidMessage(n, encodingName(enc)))
 	}
 	if n := rep.CharRefsReplaced; n > 0 {
-		part.Warn(gofastcore.SeverityWarning, gofastcore.WarnTextUnmappedGlyphs, replacedMessage(n))
+		unmapped = append(unmapped, replacedMessage(n))
+	}
+	if len(unmapped) > 0 {
+		part.Warn(gofastcore.SeverityWarning, gofastcore.WarnTextUnmappedGlyphs, strings.Join(unmapped, "; "))
 	}
 	if controls > 0 {
 		part.Warn(gofastcore.SeverityInfo, gofastcore.WarnTextControlCharactersRemoved,
 			fmt.Sprintf("%s removed", plural(controls, "control character", "control characters")))
 	}
 	limit := func(msg string) { part.Warn(gofastcore.SeverityError, gofastcore.WarnLimitExceeded, msg) }
-	if stats.EntitiesCut > 0 {
-		limit(fmt.Sprintf("%s kept as written: expanding them would pass the bound on entity nesting (%d) or on the bytes entity expansion may produce",
-			plural(stats.EntitiesCut, "entity reference", "entity references"), MaxEntityDepth))
-	}
-	if stats.Flattened > 0 {
-		limit(fmt.Sprintf("%s nested deeper than %d read as part of their ancestor; their attributes were not read",
-			plural(stats.Flattened, "element", "elements"), MaxDepth))
-	}
-	if stats.AttrsCut > 0 {
-		limit(fmt.Sprintf("%s past %d on one element not read", plural(stats.AttrsCut, "attribute", "attributes"), MaxAttributes))
+	// The bounds of the scanner, in one message worded by core
+	// (xmlscan.Stats.CutMessage), as in every go-fast library.
+	if stats.Cuts() > 0 {
+		limit(stats.CutMessage())
 	}
 	if out.NotesCut > 0 {
 		limit(fmt.Sprintf("%s (attributes, comments) left out: more than %d waited for the block they stand in",
@@ -735,22 +756,18 @@ func partWarnings(part *gofastcore.Part, g interface{ Counts() int }, out *gener
 	if out.PathsCut > 0 {
 		limit(fmt.Sprintf("%s of element names longer than %d bytes cut", plural(out.PathsCut, "path", "paths"), MaxPathBytes))
 	}
-	if n := out.ValuesCut + stats.ValuesCut; n > 0 {
-		limit(fmt.Sprintf("%s longer than %d bytes (or than what was left of %d bytes for all the values of their tag) cut",
-			plural(n, "attribute value", "attribute values"), MaxValueBytes, MaxTagBytes))
-	}
-	if stats.BindingsCut > 0 {
-		limit(fmt.Sprintf("%s not read: those in scope held %d bytes", plural(stats.BindingsCut, "namespace declaration", "namespace declarations"), xmlscan.MaxBindingBytes))
+	if out.ValuesCut > 0 {
+		limit(fmt.Sprintf("%s longer than %d bytes cut", plural(out.ValuesCut, "attribute value", "attribute values"), MaxValueBytes))
 	}
 	switch {
 	case out.Stopped, out.Full:
-		limit(fmt.Sprintf("the text budget (Limits.MaxTextBytes) was spent; reading stopped with about %d bytes of input left unread", max(size-at, 0)))
+		limit(gofastcore.TextLimitMessage(fmt.Sprintf("reading stopped with about %d bytes of input left unread", max(size-at, 0))))
 	case errors.Is(runErr, xmlscan.ErrTokenTooLarge):
 		limit(fmt.Sprintf("%s; reading stopped there with about %d bytes of input left unread", tooLarge(runErr), max(size-at, 0)))
 	case runErr != nil:
 		part.Warn(gofastcore.SeverityError, gofastcore.WarnPartFailed, fmt.Sprintf("reading stopped: %v", runErr))
 	}
 	if len(part.Blocks) == 0 {
-		part.Warn(gofastcore.SeverityWarning, gofastcore.WarnPartNoText, "no text")
+		part.Warn(gofastcore.SeverityInfo, gofastcore.WarnPartNoText, "no text")
 	}
 }

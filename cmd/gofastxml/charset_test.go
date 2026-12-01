@@ -23,7 +23,13 @@ func TestCharsetFlag(t *testing.T) {
 	}
 	out.Reset()
 	errs.Reset()
-	if code := run(context.Background(), []string{"-charset", "no-such-encoding", a}, &out, &errs); code == 0 || out.Len() > 0 || !strings.Contains(errs.String(), "no-such-encoding") {
+	// An unknown label is ignored with a warning, as gofasthtml ignores
+	// its own: the file is read as its declaration says.
+	if code := run(context.Background(), []string{"-charset", "no-such-encoding", "-format", "text", a}, &out, &errs); code != 0 || strings.TrimSpace(out.String()) != "\u00c4\u00e0" {
 		t.Errorf("exit %d, out %q, errors %q", code, out.String(), errs.String())
+	}
+	out.Reset()
+	if code := run(context.Background(), []string{"-charset", "no-such-encoding", a}, &out, &errs); code != 0 || !strings.Contains(out.String(), "xml.charset_unsupported") {
+		t.Errorf("JSON: exit %d, out %q", code, out.String())
 	}
 }

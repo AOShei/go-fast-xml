@@ -47,7 +47,7 @@ func TestDeepNesting(t *testing.T) {
 	const n = 100_000
 	src := strings.Repeat("<a>", n) + "deep" + strings.Repeat("</a>", n)
 	doc := timed(t, []byte(src), nil, 5*time.Second)
-	if !hasLimit(doc, "nested deeper than") {
+	if !hasLimit(doc, "elements nested too deep read as part of their ancestor") {
 		t.Errorf("warnings %+v", doc.Parts[0].Warnings)
 	}
 	if bs := doc.Parts[0].Blocks; len(bs) != 1 || bs[0].Text != "deep" || len(bs[0].Attrs[AttrElement]) > MaxPathBytes {
@@ -157,7 +157,7 @@ func TestHugeTextNode(t *testing.T) {
 	if len(bs) != 1 || len(bs[0].Text) > 8<<20 || len(bs[0].Text) < 7<<20 || !strings.HasPrefix(bs[0].Text, "lorem ipsum") {
 		t.Fatalf("budget: %d blocks, the first of %d bytes", len(bs), len(bs[0].Text))
 	}
-	if !hasLimit(doc, "text budget") {
+	if !hasLimit(doc, gofastcore.TextLimitMessage("reading stopped")) {
 		t.Errorf("budget: warnings %+v", doc.Parts[0].Warnings)
 	}
 }
@@ -267,7 +267,7 @@ func TestNameAndValueBounds(t *testing.T) {
 	long := strings.Repeat("n", MaxNameBytes+10)
 	src := "<doc><" + long + " " + long + "=\"v\" big=\"" + strings.Repeat("v ", MaxValueBytes/2+10) + "\">t</" + long + "></doc>"
 	doc := timed(t, []byte(src), nil, 2*time.Second)
-	for _, want := range []string{"names longer than", "1 attribute value longer than"} {
+	for _, want := range []string{"names longer than", "1 attribute value cut"} {
 		if !hasLimit(doc, want) {
 			t.Errorf("no %q in %+v", want, doc.Parts[0].Warnings)
 		}

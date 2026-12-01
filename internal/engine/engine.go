@@ -2849,6 +2849,13 @@ func (e *Engine) metadata(f *frame, v string, end int64) {
 		}
 	case "description":
 		e.setExtra("description", v, r.Join)
+	case "application":
+		// The program that made the file is metadata only (core v0.2.0).
+		if m.Application == "" {
+			m.Application = v
+		} else {
+			e.setExtra("application", v, r.Join)
+		}
 	case "extra":
 		e.setExtra(r.Key, v, r.Join)
 	}
@@ -2928,10 +2935,12 @@ func (e *Engine) PartWarnings(p *gofastcore.Part) {
 		p.Warn(gofastcore.SeverityInfo, WarnUnmappedElements, "elements with no rule in the profile, read generically: "+names(e.unmapped))
 	}
 	if len(e.unmappedAttrs) > 0 {
-		p.Warn(gofastcore.SeverityInfo, WarnUnmappedAttributes, "attributes no rule of the profile reads: "+names(e.unmappedAttrs))
+		// Their values are left out of the output: never info (core v0.2.0).
+		p.Warn(gofastcore.SeverityWarning, WarnUnmappedAttributes, "attributes no rule of the profile reads: "+names(e.unmappedAttrs))
 	}
 	if len(e.skipped) > 0 {
-		p.Warn(gofastcore.SeverityInfo, WarnSkipped, "elements left out by the profile's skip rules: "+names(e.skipped))
+		// Left out of the output: never info (core v0.2.0).
+		p.Warn(gofastcore.SeverityWarning, WarnSkipped, "elements left out by the profile's skip rules: "+names(e.skipped))
 	}
 	if e.clamped > 0 {
 		p.Warn(gofastcore.SeverityInfo, gofastcore.WarnHeadingLevelClamped,

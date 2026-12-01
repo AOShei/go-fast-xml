@@ -2,6 +2,66 @@
 
 ## Unreleased
 
+- **`text.unmapped_glyphs` is one warning for the part** (core v0.2.0: a
+  shared code once per part, naming every kind): byte sequences not
+  valid in the encoding and character references to no character are
+  named in one message, where each had a warning.
+- **Severities as core v0.2.0 states them:** `part.no_text` is info
+  (nothing is missing from the output; it was warning, as in go-fast-html
+  and go-fast-odf, which change too); `xml.unmapped_attributes` and
+  `xml.skipped_elements` are warning, where they were info: the values
+  of unread attributes, and skipped elements, are left out of the
+  output, and content left out is never info.
+- **The cuts of the XML scanner's bounds are one `limit.exceeded`
+  worded by core's `xmlscan.Stats.CutMessage`** ("bounds of the XML
+  scanner reached: 99488 elements nested too deep read as part of their
+  ancestor"), as in every go-fast library that reads XML; this library
+  gave each its own message. Element names the scanner keeps in part for
+  their end tags (`NamesCut`) were not reported, and now are. A value
+  cut at this library's own `MaxValueBytes` keeps its own message.
+- **An unknown `Extractor.Charset` label is ignored with a warning**, as
+  go-fast-html ignores its own: `xml.charset_unsupported` (warning) names
+  it, and the input is read as its byte order mark, declaration or bytes
+  say. It was `ErrUnsupported` before anything was read, and the
+  command's `-charset` refused it at the start; the command now reads on,
+  as `gofasthtml` does.
+- **`input.external_reference` is one warning for the document** (core
+  v0.2.0's rule, as go-fast-html gives it), counting every reference and
+  naming each kind: "3 references to files or addresses outside the
+  document (an xml-stylesheet instruction, external entity references);
+  nothing was fetched". It was one warning per kind. The numbers do not
+  change.
+- **The text and decode budgets are worded by core's `TextLimitMessage`
+  and `DecodeLimitMessage`**, as in every go-fast library: "the limit on
+  text (Limits.MaxTextBytes) was reached; reading stopped with about N
+  bytes of input left unread", where this library wrote "the text budget
+  (Limits.MaxTextBytes) was spent; ..."; the same for the decode budget
+  and the embedded documents it leaves in the body.
+- Over the corpus with spans, JSON against main (9,300 dev, 3,077
+  held-out, 34 test files): every file says schema 0.3. The content is
+  the same in every file but one held-out TEI file, whose `appInfo` gives
+  `Metadata.Application` and three `Extra` keys where it gave a stored
+  `generator` block and three attribute notes. Warnings: 2,677 files'
+  `xml.unmapped_attributes` is warning (was info), 15 files'
+  `part.no_text` info (was warning), and 3 files' external references
+  are one warning where they were two. No corpus file reaches a scanner
+  bound, a budget, an unknown charset or both kinds of unmapped glyphs.
+- **Pins go-fast-core v0.2.0** (schema 0.3). What it changes here:
+  - The stored kind `generator` is gone: the program that made a file is
+    metadata only. The TEI profile stored `encodingDesc/appInfo` as
+    `generator`; each `appInfo/application` now fills
+    `Metadata.Application` (the first; the others in
+    `Extra["application"]`), through a new metadata field `application`
+    a profile may name, and its `ident`, `version` and date attributes
+    (TEI's att.datable), which were attribute notes in the body, `Extra`
+    `tei.application_ident`, `tei.application_version` and
+    `tei.application_when`, `_not_before`, `_not_after`, `_from`, `_to`.
+  - `ExtractChild`'s depth limit raises `limit.exceeded` on the child's
+    stub, not `child.not_extracted`: a stub with no parts and that
+    warning is now taken for a child not extracted, and its content
+    stays in the body as before.
+  - `blocktext.Cut` and `CutPoint` are removed; this library no longer
+    called them.
 - **`MaxBlockBytes` is removed**: no block is cut by size (below), and
   the bound it named on cells, values and labels is `MaxCellBytes`. It
   was kept deprecated at first; v0.7.0 is a minor release that may

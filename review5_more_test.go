@@ -5,7 +5,6 @@ package gofastxml
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"math/rand/v2"
 	"os"
@@ -352,11 +351,23 @@ func TestCharsetOverride(t *testing.T) {
 	if got := text(doc); got != "Д" {
 		t.Errorf("with a UTF-8 byte order mark: %q", got)
 	}
-	if _, err := read("no-such-encoding", "<r/>"); !errors.Is(err, gofastcore.ErrUnsupported) {
-		t.Errorf("unknown label: %v", err)
+	// An unknown label is ignored with xml.charset_unsupported, as
+	// go-fast-html ignores its own: the declaration is read.
+	doc, err = read("no-such-encoding", "<?xml version=\"1.0\" encoding=\"windows-1251\"?><r>\xc4</r>")
+	if err != nil {
+		t.Fatalf("unknown label: %v", err)
 	}
-	if _, err := (&Extractor{Charset: "x-unknown"}).Extract(context.Background(), nil, 0, nil); !errors.Is(err, gofastcore.ErrUnsupported) {
-		t.Errorf("unknown label is not refused before reading: %v", err)
+	if got := text(doc); got != "Д" {
+		t.Errorf("unknown label: text %q", got)
+	}
+	var ws []string
+	for _, w := range doc.Warnings {
+		if w.Code == WarnCharsetUnsupported && w.Severity == gofastcore.SeverityWarning {
+			ws = append(ws, w.Message)
+		}
+	}
+	if len(ws) != 1 || ws[0] != `the encoding "no-such-encoding" was given with the input and is not decoded; it was ignored` {
+		t.Errorf("unknown label: warnings %q", ws)
 	}
 }
 

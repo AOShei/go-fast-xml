@@ -286,7 +286,7 @@ A comment is a `note` block marked `Attrs["stored"] = "markup_comment"`, as go-f
 
 The encoding is decided as XML 1.0 (section 4.3.3 and appendix F) says: a byte order mark (UTF-8, UTF-16LE, UTF-16BE), else UTF-16 recognised from the first bytes of the XML declaration, else the `encoding` the declaration names, else UTF-8. A declaration that names UTF-16 in a file that reads as ASCII is read as UTF-8; a byte order mark wins over a declaration that disagrees.
 
-`Extractor.Charset` (the command's `-charset NAME`) gives the encoding from outside the file, as a MIME charset label does (`windows-1251`, `shift_jis`): it is used whatever the declaration names or the bytes suggest; a byte order mark still overrides it, as with go-fast-html's option of the same name. A label that names no encoding decoded here is `ErrUnsupported` before anything is read (go-fast-html ignores it with a warning).
+`Extractor.Charset` (the command's `-charset NAME`) gives the encoding from outside the file, as a MIME charset label does (`windows-1251`, `shift_jis`): it is used whatever the declaration names or the bytes suggest; a byte order mark still overrides it, as with go-fast-html's option of the same name. A label that names no encoding decoded here is ignored, with `xml.charset_unsupported` (warning) naming it, and the input is read as its byte order mark, declaration or bytes say, as go-fast-html ignores an unknown label of its own (`html.charset_unsupported`).
 
 UTF-8, UTF-16 and windows-1252 are decoded natively, and US-ASCII and ISO-8859-1 as windows-1252, as the WHATWG Encoding standard and browsers do (the bytes 0x80 to 0x9F are then the characters windows-1252 has there, not C1 controls). Every other label is looked up in go-fast-core's `charset`, the decoder all the go-fast libraries share (the other single-byte encodings, Shift_JIS, EUC-JP, ISO-2022-JP, GBK, GB18030, EUC-KR, Big5). A declared encoding not among them (ISO-2022-KR, UTF-7, EBCDIC), and UTF-32, is `ErrUnsupported`.
 
@@ -294,7 +294,7 @@ A file that declares no encoding and whose first MiB is not valid UTF-8 is read 
 
 ## Entities and document type declarations
 
-- **Never loaded.** No external DTD subset, external entity, parameter entity, schema, stylesheet or XInclude is read or fetched. The ones that would make a conforming processor load something are reported with `input.external_reference`, once per kind with a count: an external DTD subset, a reference to an external entity (or to an external parameter entity in the internal subset), an `xml-stylesheet` instruction, an XInclude `include` element. Schema location hints are only recorded in `Metadata.Extra`.
+- **Never loaded.** No external DTD subset, external entity, parameter entity, schema, stylesheet or XInclude is read or fetched. The ones that would make a conforming processor load something are reported with `input.external_reference`, one warning for the document that counts them all and names each kind: an external DTD subset, a reference to an external entity (or to an external parameter entity in the internal subset), an `xml-stylesheet` instruction, an XInclude `include` element. Schema location hints are only recorded in `Metadata.Extra`.
 - **The internal subset** is read for general entity declarations only. Element, attribute-list (default attribute values included) and notation declarations are passed over; parameter entities are never expanded.
 - **Internal entities** are expanded where referenced, their replacement read as markup (an entity may hold elements), in text and in attribute values. Nesting is bounded (`MaxEntityDepth`, 16), and so are the bytes all expansions produce together: `EntityExpansionBase` (1 MiB) plus `EntityExpansionRatio` (8) times the input size, and never more than the decode budget (`Limits.MaxDecodedBytes`, shared with embedding documents) has left. A reference past either bound is kept as written, and so is every expanding reference after the first one refused; the part carries `limit.exceeded`. A billion-laughs file and the quadratic-blowup variant finish in milliseconds. A reference to an entity inside its own replacement is kept as written and counted in `input.repaired`.
 - **The five predefined entities and character references** always work. A character reference to a control character other than tab, line feed, carriage return, form feed and line tabulation (both line ends) is removed with `text.control_characters_removed`. One that names no character XML allows (`&#0;`, a surrogate, a number past U+10FFFF) is read as U+FFFD and counted in a `text.unmapped_glyphs` warning of its own: in text, in an attribute value, and in the value of an entity declaration, whether or not the document uses the entity.
@@ -311,19 +311,20 @@ Processing instructions other than the XML declaration and `xml-stylesheet` are 
 | Code | Severity | Where | What happened |
 |---|---|---|---|
 | `limit.exceeded` | error | part; document for `Limits.MaxParts` | a bound cut the output; the message says which and how much |
-| `text.unmapped_glyphs` | warning | part | byte sequences not valid in the encoding are read as U+FFFD; in a warning of its own, character references that name no character (`&#0;`, a surrogate, a number past U+10FFFF) are read as U+FFFD |
+| `text.unmapped_glyphs` | warning | part | byte sequences not valid in the encoding, and character references that name no character (`&#0;`, a surrogate, a number past U+10FFFF), are read as U+FFFD; one warning for the part names each with its count |
 | `text.control_characters_removed` | info | part | control characters other than tab and line feed were removed |
 | `text.encoding_detected` | warning | document | no encoding declared, not UTF-8; read in the encoding named |
 | `input.repaired` | warning | document | damaged markup read leniently, with the count |
-| `input.external_reference` | warning | document | one per kind of reference a conforming processor would load, with the count, worded by go-fast-core's `ExternalReferenceMessage` as in every go-fast library: "2 references to files or addresses outside the document (external entity references); nothing was fetched"; nothing was loaded |
+| `input.external_reference` | warning | document | the references a conforming processor would load, one warning for the document with their number and every kind, worded by go-fast-core's `ExternalReferenceMessage` as in every go-fast library: "3 references to files or addresses outside the document (an external DTD subset, external entity references); nothing was fetched"; nothing was loaded |
 | `input.unread_content` | warning | document; part | processing instructions, with the count (document); MathML in a profile's formula rule, kept as plain text, with the count (part); worded by go-fast-core's `UnreadContentMessage` as in every go-fast library: "2 processing instructions (not read as text)", "1 MathML formula (its text kept as plain text)" |
+| `xml.charset_unsupported` | warning | document | `Extractor.Charset` names no encoding decoded here; it was ignored (`the encoding "x" was given with the input and is not decoded; it was ignored`), as go-fast-html words its own |
 | `xml.entities_assumed` | info | part | undeclared entities read as the HTML 4 character entities of those names, with the count |
 | `xml.entity_undeclared` | warning | part | undeclared entities kept as written, with the count |
-| `part.no_text` | warning | part | the document has no block |
+| `part.no_text` | info | part | the document has no block (nothing is missing from the output) |
 | `part.failed` | error | part | reading stopped on an I/O error; what was read is kept |
 | `xml.unmapped_elements` | info | part | profile reading: elements with no rule read generically, names with counts |
-| `xml.unmapped_attributes` | info | part | profile reading: attributes of mapped elements no rule reads, names with counts |
-| `xml.skipped_elements` | info | part | profile reading: elements left out by a user profile's `skip` rules |
+| `xml.unmapped_attributes` | warning | part | profile reading: attributes of mapped elements no rule reads, names with counts |
+| `xml.skipped_elements` | warning | part | profile reading: elements left out by a user profile's `skip` rules |
 | `structure.heading_level_clamped` | info | part | profile reading: headings nested deeper than 6 have level 6 and their level in `Attrs["level"]` |
 
 Part warnings are on the last part. `DraftProfile` returns its own warnings in `Draft.Warnings`: `input.external_reference` (warning; schema parts not read because they are not on disk, counted and worded by `ExternalReferenceMessage`) and `limit.exceeded` (error; a bound on schema reading cut the draft). No other code is raised.
@@ -336,7 +337,7 @@ Part warnings are on the last part. `DraftProfile` returns its own warnings in `
 
 Core's limits: `Limits.MaxInputBytes` (default 4 GiB, `ErrLimitExceeded`); `Limits.MaxDecodedBytes` (default 1 GiB), which here bounds entity expansion; `Limits.MaxTextBytes` (default 256 MiB): every block takes `BlockCost` plus its text plus its `element` path from it, and when it is spent the part is cut there with `limit.exceeded` saying how much input was left unread.
 
-Fixed bounds of this library; those named are exported constants. Each cut is `limit.exceeded` (error) on the part, once per bound with a count:
+Fixed bounds of this library; those named are exported constants. Each cut is `limit.exceeded` (error) on the part, once per bound with a count; the cuts of the XML scanner's bounds (`MaxDepth`, `MaxAttributes`, the values of one tag within `MaxTagBytes`, element names kept for their end tags, namespace declarations, entity references kept as written) are one warning worded by go-fast-core's `xmlscan.Stats.CutMessage`, as in every go-fast library that reads XML ("bounds of the XML scanner reached: 3 attributes past the most kept of one tag not read"):
 
 | Bound | Value | What happens past it |
 |---|---|---|
@@ -347,7 +348,7 @@ Fixed bounds of this library; those named are exported constants. Each cut is `l
 | `MaxPathBytes` | 4 KiB (256 × 16) | `Attrs["element"]` is cut at a `/` |
 | `MaxValueBytes` | 1 MiB | an attribute value (decoded, entities expanded), and so its note or anchor, is cut; all the values of one tag together are held to `MaxTagBytes` |
 | (namespace declarations) | 16 MiB in scope | a declaration past it is not read |
-| one block | the text budget (`Limits.MaxTextBytes`) | a block or comment is never split by size: it is one block however long. Text that would pass what the budget has left is cut there, reading stops, and `limit.exceeded` says so ("the text budget ... was spent") |
+| one block | the text budget (`Limits.MaxTextBytes`) | a block or comment is never split by size: it is one block however long. Text that would pass what the budget has left is cut there, reading stops, and `limit.exceeded` says so, worded by go-fast-core's `TextLimitMessage` as in every go-fast library: "the limit on text (Limits.MaxTextBytes) was reached; reading stopped with about N bytes of input left unread" |
 | `MaxEntityDepth`, `EntityExpansionBase`, `EntityExpansionRatio` | 16; 1 MiB + 8 × input | see [Entities](#entities-and-document-type-declarations) |
 | notes waiting for a block | 8,192 (`MaxPendingBlocks`) | notes (attribute notes, comments) waiting for the block they stand in, which follow it: later notes of that block are left out, with `limit.exceeded`; the block's text is whole. Blocks waiting for an element not yet known to be a text element are bounded by the text budget: see [generic reading](#how-xml-maps-without-a-profile) |
 | table columns (profiles) | 1,024 | cells past it are left out |
@@ -356,7 +357,7 @@ Fixed bounds of this library; those named are exported constants. Each cut is `l
 | `MaxChildren` (profiles) | 10,000 documents | the content of later `document` elements is not handed over and stays in the body as a paragraph with `Attrs["media_type"]` |
 | one embedded document (profiles) | `MaxCellBytes`, 1 MiB | the content handed over, and its fallback paragraph, are cut there |
 | one base64 attachment (profiles) | `MaxAttachmentBytes`, 64 MiB of base64 | a longer attachment is not handed over and not written, with `limit.exceeded` |
-| (decode budget, profiles) | `Limits.MaxDecodedBytes` | the bytes handed to children are taken from it before each child reads; once it is spent, a child is listed but not read, and its text stays in the body |
+| (decode budget, profiles) | `Limits.MaxDecodedBytes` | the bytes handed to children are taken from it before each child reads; once it is spent, a child is listed but not read, and its text stays in the body, with `limit.exceeded` worded by `DecodeLimitMessage` ("the limit on decoded bytes (Limits.MaxDecodedBytes) was reached; 21 embedded documents were not handed to the child extractor and kept in the body") |
 | a cell, label or value read from a child (profiles) | 1 MiB (`MaxCellBytes`) | the text is cut there, with `limit.exceeded` |
 | parts started by `part` rules | 100,000, and `Limits.MaxParts` | the content stays in the last part; parts past `Limits.MaxParts` are left out |
 

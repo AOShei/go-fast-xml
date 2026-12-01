@@ -94,14 +94,9 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	if *draftFrom != "" {
 		return draftProfile(ctx, *draftFrom, *output, *quiet, stdout, stderr)
 	}
+	// An unknown -charset label is ignored with xml.charset_unsupported
+	// on each document, as gofasthtml's is.
 	extractor := &gofastxml.Extractor{Charset: *cs}
-	if *cs != "" {
-		// An unknown label is refused before any file is read: Extract
-		// checks Charset before it looks at its input.
-		if _, err := extractor.Extract(ctx, nil, 0, nil); errors.Is(err, gofastcore.ErrUnsupported) {
-			return fail("-charset %q names no encoding this library decodes", *cs)
-		}
-	}
 	switch name := *profName; {
 	case name == "", name == gofastxml.ProfileNone, gofastxml.BuiltinProfile(name) != nil:
 		extractor.Profile = name

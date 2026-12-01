@@ -1,6 +1,7 @@
 package gofastxml
 
 import (
+	"context"
 	"strings"
 	"testing"
 
@@ -87,3 +88,34 @@ var teiCase = &jatsOracleCase{profile: "tei", format: "xml-tei", skip: map[strin
 func TestTeiCorpus(t *testing.T) { teiCase.run(t) }
 
 func TestTeiOracles(t *testing.T) { teiCase.oracles(t) }
+
+// TestTeiAppInfo: the program that made the file is metadata only (core
+// v0.2.0 removed the stored kind generator): each appInfo/application is
+// Metadata.Application, its ident and version in Extra, nothing of it in
+// the body or the stored part but what its own rules give.
+func TestTeiAppInfo(t *testing.T) {
+	src := `<TEI xmlns="http://www.tei-c.org/ns/1.0"><teiHeader><fileDesc><titleStmt><title>T</title></titleStmt>` +
+		`<publicationStmt><p>Pub</p></publicationStmt><sourceDesc><p>Src</p></sourceDesc></fileDesc>` +
+		`<encodingDesc><appInfo><application ident="Tool" version="1.0" notAfter="2020"><label>Tool name</label><desc>What it did</desc></application>` +
+		`<application ident="Other"><label>Other</label></application></appInfo></encodingDesc></teiHeader>` +
+		`<text><body><p>Body</p></body></text></TEI>`
+	doc, err := ExtractBytes(context.Background(), []byte(src), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := doc.Metadata
+	if m.Application != "Tool name What it did" || m.Extra["application"] != "Other" ||
+		m.Extra["tei.application_ident"] != "Tool; Other" || m.Extra["tei.application_version"] != "1.0" || m.Extra["tei.application_not_after"] != "2020" {
+		t.Errorf("metadata %q, extra %v", m.Application, m.Extra)
+	}
+	for _, b := range doc.AllBlocks() {
+		if strings.Contains(b.Text, "Tool") || b.Attrs[gofastcore.AttrStored] == "generator" {
+			t.Errorf("block %s %q %v", b.Kind, b.Text, b.Attrs)
+		}
+	}
+	for _, w := range doc.AllWarnings() {
+		if w.Code == WarnUnmappedAttributes {
+			t.Errorf("unread attributes: %s", w.Message)
+		}
+	}
+}
