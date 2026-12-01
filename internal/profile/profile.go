@@ -299,14 +299,20 @@ type Profile struct {
 	Matches     []Match
 	Rules       []*Rule
 
-	byName   map[QName][]*Rule
-	wild     []*Rule
-	maxSteps int
-	anchored bool
-	kept     []QName
-	tested   []QName
-	ofReads  map[QName][]QName
-	aliases  map[string]string
+	byName map[QName][]*Rule
+	wild   []*Rule
+	// fixed holds the rule of each name whose rule does not depend on
+	// where the element stands (Fixed); wildFixed that of the names no
+	// rule names, when the wildcards' does not either.
+	fixed     map[QName]*Rule
+	wildFixed *Rule
+	wildOK    bool
+	maxSteps  int
+	anchored  bool
+	kept      []QName
+	tested    []QName
+	ofReads   map[QName][]QName
+	aliases   map[string]string
 	// childAttrs: some value reads an attribute of a child.
 	childAttrs bool
 }
@@ -604,7 +610,50 @@ func Load(r io.Reader, builtin bool) (*Profile, error) {
 		order(rs)
 	}
 	order(p.wild)
+	p.fixed = map[QName]*Rule{}
+	for name, rs := range p.byName {
+		if r, ok := firstFree(rs, p.wild); ok {
+			p.fixed[name] = r
+		}
+	}
+	p.wildFixed, p.wildOK = firstFree(nil, p.wild)
 	return p, nil
+}
+
+// firstFree returns the rule Lookup gives for an element whose candidates
+// are cands and wild whatever its ancestors and attributes, when there is
+// one: the first in Lookup's order is a rule of one step with no test,
+// not anchored, whose media type no attribute chooses, which matches every
+// element of its name. With no candidate at all, the answer is nil.
+func firstFree(cands, wild []*Rule) (*Rule, bool) {
+	var r *Rule
+	switch {
+	case len(cands) == 0 && len(wild) == 0:
+		return nil, true
+	case len(wild) == 0 || len(cands) > 0 && before(cands[0], wild[0]):
+		r = cands[0]
+	default:
+		r = wild[0]
+	}
+	s := r.Selector
+	if s.Anchored || len(s.Steps) != 1 || len(s.Steps[0].Tests) != 0 || r.MediaAttr != nil {
+		return nil, false
+	}
+	return r, true
+}
+
+// Fixed returns the rule of an element named name, and true, when that
+// rule does not depend on where the element stands or on its attributes
+// (Lookup would give it for any path whose element has that name); false
+// when it may.
+func (p *Profile) Fixed(name QName) (*Rule, bool) {
+	if r, ok := p.fixed[name]; ok {
+		return r, true
+	}
+	if _, named := p.byName[name]; named {
+		return nil, false
+	}
+	return p.wildFixed, p.wildOK
 }
 
 func appendNew(qs []QName, q QName) []QName {

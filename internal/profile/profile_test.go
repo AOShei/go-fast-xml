@@ -202,3 +202,49 @@ func FuzzLoad(f *testing.F) {
 		p.Lookup(path("r/a/b"))
 	})
 }
+
+// TestFixed: a rule found by the name alone is the rule Lookup gives
+// wherever the element stands; a name whose rule depends on its
+// ancestors, its attributes or its depth is not fixed.
+func TestFixed(t *testing.T) {
+	p, err := load(t, `{"match": "p", "as": "block", "kind": "paragraph"},
+		{"match": "Titre", "as": "block", "kind": "paragraph"},
+		{"match": "Chapitre/Titre", "as": "heading", "level": "nesting"},
+		{"match": "Item[@type='x']", "as": "item"},
+		{"match": "Item", "as": "transparent"},
+		{"match": "*", "as": "block", "kind": "paragraph"},
+		{"match": "/r", "as": "transparent"}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		name  string
+		fixed bool
+		paths []string
+	}{
+		{"p", true, []string{"p", "a/p", "Chapitre/p"}},
+		{"Titre", false, nil},
+		{"Item", false, nil},
+		{"r", false, nil},
+		{"other", true, []string{"other", "a/b/other"}},
+	} {
+		r, ok := p.Fixed(QName{Local: c.name})
+		if ok != c.fixed {
+			t.Errorf("%s: fixed %v, want %v", c.name, ok, c.fixed)
+			continue
+		}
+		for _, pth := range c.paths {
+			if got := p.Lookup(path(pth)); got != r {
+				t.Errorf("%s at %s: Lookup gives rule %v, Fixed %v", c.name, pth, got, r)
+			}
+		}
+	}
+	// With no wildcard, a name no rule names has no rule, fixed.
+	q, err := load(t, `{"match": "p", "as": "block", "kind": "paragraph"}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r, ok := q.Fixed(QName{Local: "other"}); !ok || r != nil {
+		t.Errorf("unnamed: %v %v", r, ok)
+	}
+}
