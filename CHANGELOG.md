@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **The text and decode budgets are worded by core's `TextLimitMessage`
+  and `DecodeLimitMessage`**, as in every go-fast library: "the limit on
+  text (Limits.MaxTextBytes) was reached; reading stopped with about N
+  bytes of input left unread", where this library wrote "the text budget
+  (Limits.MaxTextBytes) was spent; ..."; the same for the decode budget
+  and the embedded documents it leaves in the body.
 - **Pins go-fast-core v0.2.0** (schema 0.3). What it changes here:
   - The stored kind `generator` is gone: the program that made a file is
     metadata only. The TEI profile stored `encodingDesc/appInfo` as

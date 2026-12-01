@@ -347,7 +347,7 @@ Fixed bounds of this library; those named are exported constants. Each cut is `l
 | `MaxPathBytes` | 4 KiB (256 × 16) | `Attrs["element"]` is cut at a `/` |
 | `MaxValueBytes` | 1 MiB | an attribute value (decoded, entities expanded), and so its note or anchor, is cut; all the values of one tag together are held to `MaxTagBytes` |
 | (namespace declarations) | 16 MiB in scope | a declaration past it is not read |
-| one block | the text budget (`Limits.MaxTextBytes`) | a block or comment is never split by size: it is one block however long. Text that would pass what the budget has left is cut there, reading stops, and `limit.exceeded` says so ("the text budget ... was spent") |
+| one block | the text budget (`Limits.MaxTextBytes`) | a block or comment is never split by size: it is one block however long. Text that would pass what the budget has left is cut there, reading stops, and `limit.exceeded` says so, worded by go-fast-core's `TextLimitMessage` as in every go-fast library: "the limit on text (Limits.MaxTextBytes) was reached; reading stopped with about N bytes of input left unread" |
 | `MaxEntityDepth`, `EntityExpansionBase`, `EntityExpansionRatio` | 16; 1 MiB + 8 × input | see [Entities](#entities-and-document-type-declarations) |
 | notes waiting for a block | 8,192 (`MaxPendingBlocks`) | notes (attribute notes, comments) waiting for the block they stand in, which follow it: later notes of that block are left out, with `limit.exceeded`; the block's text is whole. Blocks waiting for an element not yet known to be a text element are bounded by the text budget: see [generic reading](#how-xml-maps-without-a-profile) |
 | table columns (profiles) | 1,024 | cells past it are left out |
@@ -356,7 +356,7 @@ Fixed bounds of this library; those named are exported constants. Each cut is `l
 | `MaxChildren` (profiles) | 10,000 documents | the content of later `document` elements is not handed over and stays in the body as a paragraph with `Attrs["media_type"]` |
 | one embedded document (profiles) | `MaxCellBytes`, 1 MiB | the content handed over, and its fallback paragraph, are cut there |
 | one base64 attachment (profiles) | `MaxAttachmentBytes`, 64 MiB of base64 | a longer attachment is not handed over and not written, with `limit.exceeded` |
-| (decode budget, profiles) | `Limits.MaxDecodedBytes` | the bytes handed to children are taken from it before each child reads; once it is spent, a child is listed but not read, and its text stays in the body |
+| (decode budget, profiles) | `Limits.MaxDecodedBytes` | the bytes handed to children are taken from it before each child reads; once it is spent, a child is listed but not read, and its text stays in the body, with `limit.exceeded` worded by `DecodeLimitMessage` ("the limit on decoded bytes (Limits.MaxDecodedBytes) was reached; 21 embedded documents were not handed to the child extractor and kept in the body") |
 | a cell, label or value read from a child (profiles) | 1 MiB (`MaxCellBytes`) | the text is cut there, with `limit.exceeded` |
 | parts started by `part` rules | 100,000, and `Limits.MaxParts` | the content stays in the last part; parts past `Limits.MaxParts` are left out |
 

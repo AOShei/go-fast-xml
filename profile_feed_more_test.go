@@ -223,7 +223,7 @@ func TestFeedDecodeBudgetSpent(t *testing.T) {
 	}
 	found := false
 	for _, w := range doc.AllWarnings() {
-		if w.Code == gofastcore.WarnLimitExceeded && w.Severity == gofastcore.SeverityError && strings.Contains(w.Message, "21 embedded documents were not handed") {
+		if w.Code == gofastcore.WarnLimitExceeded && w.Severity == gofastcore.SeverityError && w.Message == gofastcore.DecodeLimitMessage("21 embedded documents were not handed to the child extractor and kept in the body") {
 			found = true
 		}
 	}

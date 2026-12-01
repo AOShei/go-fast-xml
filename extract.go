@@ -414,7 +414,7 @@ func (e *Extractor) extract(ctx context.Context, r io.ReaderAt, size int64, opts
 		children(doc, d.eng)
 		if childCut > 0 {
 			last.Warn(gofastcore.SeverityError, gofastcore.WarnLimitExceeded,
-				fmt.Sprintf("the decode budget (Limits.MaxDecodedBytes) was spent; %s not handed to the child extractor and kept in the body", plural(childCut, "embedded document was", "embedded documents were")))
+				gofastcore.DecodeLimitMessage(plural(childCut, "embedded document was", "embedded documents were")+" not handed to the child extractor and kept in the body"))
 		}
 	}
 	partWarnings(last, d, out, rep, enc, dec, stats, runErr, at, size)
@@ -752,7 +752,7 @@ func partWarnings(part *gofastcore.Part, g interface{ Counts() int }, out *gener
 	}
 	switch {
 	case out.Stopped, out.Full:
-		limit(fmt.Sprintf("the text budget (Limits.MaxTextBytes) was spent; reading stopped with about %d bytes of input left unread", max(size-at, 0)))
+		limit(gofastcore.TextLimitMessage(fmt.Sprintf("reading stopped with about %d bytes of input left unread", max(size-at, 0))))
 	case errors.Is(runErr, xmlscan.ErrTokenTooLarge):
 		limit(fmt.Sprintf("%s; reading stopped there with about %d bytes of input left unread", tooLarge(runErr), max(size-at, 0)))
 	case runErr != nil:

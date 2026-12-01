@@ -157,7 +157,7 @@ func TestHugeTextNode(t *testing.T) {
 	if len(bs) != 1 || len(bs[0].Text) > 8<<20 || len(bs[0].Text) < 7<<20 || !strings.HasPrefix(bs[0].Text, "lorem ipsum") {
 		t.Fatalf("budget: %d blocks, the first of %d bytes", len(bs), len(bs[0].Text))
 	}
-	if !hasLimit(doc, "text budget") {
+	if !hasLimit(doc, gofastcore.TextLimitMessage("reading stopped")) {
 		t.Errorf("budget: warnings %+v", doc.Parts[0].Warnings)
 	}
 }
