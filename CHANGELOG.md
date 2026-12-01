@@ -13,6 +13,12 @@
   as text"; with a profile, "3 MathML formulas (their text kept as plain
   text)", where it wrote "MathML (3 formulas) is not converted; its text
   is kept as plain text". The numbers do not change.
+- Over the corpus with spans, JSON against main: 134 of 9,300 dev, 38 of
+  3,077 held-out and 2 of 34 test files change, each only in the wording
+  of `input.unread_content` with the same numbers (164 warnings for
+  processing instructions, 13 for MathML formulas); no content changes:
+  no corpus file has an image inside a link element, and none holds the
+  GB18030 pairs or the code pages 437 and 850 core v0.1.34 adds.
 - **No block is cut by size** (go-fast is not a text splitter or chunker:
   go-fast-core's README, Series conventions, core PR #64). A paragraph,
   heading, item or comment longer than 1 MiB (`MaxBlockBytes`) was given
