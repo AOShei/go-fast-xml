@@ -21,6 +21,18 @@
   of these notes; an inline whose rule gives literal values only (TEI's
   `sic` and `corr`, a page number in a paragraph) keeps them as before,
   in a record in the stored part.
+- Over the corpus with spans, JSON against main: 3,108 of 9,300 dev,
+  1,034 of 3,077 held-out and 4 of 34 test files change. Every record
+  the stored part held under `custom_property` with a value read from an
+  attribute is now attribute notes, and a script checked that each of
+  its values is there (the title or attribute as a note's text, the
+  address as a note's link span, a literal as a note's `Attrs`): 67,418
+  records in dev, 51,528 held-out, 9 in tests. That adds 131,508
+  attribute notes to the dev bodies and 133,490 to the held-out ones,
+  most of them Service-Public's links (`audience`, `type`,
+  `commentaireLien`). 216 records in dev and 58 held-out are of
+  literal-only rules and stay. 27 dev feeds and 11 held-out ones give
+  their `generator` as `Metadata.Application`.
 - **Faster reading of names and rules** (P-10). The scanner's names are
   interned through a small cache of the names met last, one slot for
   each length and first byte, before the map; and a profile's rule for

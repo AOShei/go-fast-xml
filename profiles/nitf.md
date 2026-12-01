@@ -86,8 +86,8 @@ Not met on dev, written from the NITF 3.x element set: `ol`, `dl`/`dt`/`dd`,
 17 read, 0 errors, 0 `Validate` failures. Unmapped elements: `hl7` 1.
 Unmapped attributes: `td@class` 360, `th@class` 66, `hl1@id` 4,
 `nitf@schemaLocation` 1. Blocks: caption 2, code 1, heading 50, image 3,
-list_item 10, paragraph 277, table 27; stored: custom_property 6,
-markup_comment 70.
+list_item 10, paragraph 277, table 27; attribute notes of inline
+elements 9; stored: markup_comment 70.
 
 Oracles (`TestNitfOracles`): (a) the body's block and cell text in order
 equals the file's character data in order, white space aside, with no
@@ -101,5 +101,6 @@ pass.
 
 10 read, 0 errors, 0 `Validate` failures, unmapped elements 0, unmapped
 attributes 1. Blocks: caption 3, heading 19, image 3, list_item 9,
-paragraph 122, table 17; stored: custom_property 18, markup_comment 99.
+paragraph 122, table 17; attribute notes of inline elements 30; stored:
+markup_comment 99.
 Warnings: `input.external_reference` 3.
