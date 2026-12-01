@@ -78,6 +78,11 @@ const (
 // profile, structure.heading_level_clamped. Profile reading adds
 // WarnUnmappedElements, WarnUnmappedAttributes and WarnSkippedElements.
 const (
+	// WarnCharsetUnsupported (warning): Extractor.Charset names no
+	// encoding this library decodes, and it was ignored: the input was
+	// read as its byte order mark, declaration or bytes say. The same
+	// event as go-fast-html's html.charset_unsupported for its Charset.
+	WarnCharsetUnsupported = "xml.charset_unsupported"
 	// WarnEntitiesAssumed (info): references to entities the file does
 	// not declare, in a file with an external DTD subset, were read as
 	// the characters HTML 4 gives those names (its 252 character
@@ -162,22 +167,24 @@ type Extractor struct {
 	// gives it ("windows-1251", "shift_jis"). It is used whatever the XML
 	// declaration names or the bytes suggest; a byte order mark still
 	// overrides it, as with go-fast-html's Charset. A label that names no
-	// encoding this library decodes is an error (ErrUnsupported) before
-	// anything is read. Empty means none.
+	// encoding this library decodes is ignored, with the warning
+	// xml.charset_unsupported, as go-fast-html ignores it. Empty means
+	// none.
 	Charset string
 }
 
 // charset returns the encoding Charset names; given is false when it is
-// empty.
-func (e *Extractor) charset() (enc charset.Encoding, given bool, err error) {
+// empty or names no encoding decoded here, and ignored is then the label
+// that was ignored.
+func (e *Extractor) charset() (enc charset.Encoding, given bool, ignored string) {
 	if e.Charset == "" {
-		return enc, false, nil
+		return enc, false, ""
 	}
 	enc, ok := charset.Lookup(e.Charset)
 	if !ok {
-		return enc, false, fmt.Errorf("gofastxml: Extractor.Charset %q names no encoding this library decodes: %w", e.Charset, gofastcore.ErrUnsupported)
+		return enc, false, generic.CleanName(generic.CutString(strings.TrimSpace(e.Charset), 64), new(generic.Builder))
 	}
-	return enc, true, nil
+	return enc, true, ""
 }
 
 var _ gofastcore.Extractor = (*Extractor)(nil)
@@ -253,10 +260,7 @@ func (e *Extractor) extract(ctx context.Context, r io.ReaderAt, size int64, opts
 	if opts != nil {
 		o = *opts
 	}
-	override, given, err := e.charset()
-	if err != nil {
-		return nil, err
-	}
+	override, given, ignored := e.charset()
 	if r == nil {
 		return nil, fmt.Errorf("gofastxml: no input to read: %w", gofastcore.ErrMalformed)
 	}
@@ -392,6 +396,11 @@ func (e *Extractor) extract(ctx context.Context, r io.ReaderAt, size int64, opts
 		doc.Metadata.Extra[ExtraProfile] = d.used.Name()
 	}
 	docWarnings(doc, rep, enc, dec, stats)
+	if ignored != "" {
+		// As go-fast-html words it for its Charset.
+		doc.Warn(gofastcore.SeverityWarning, WarnCharsetUnsupported,
+			fmt.Sprintf("the encoding %q was given with the input and is not decoded; it was ignored", ignored))
+	}
 	at := rd.Offset()
 	last := parts[len(parts)-1]
 	if last.Kind == gofastcore.PartStored {

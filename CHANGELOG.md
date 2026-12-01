@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **An unknown `Extractor.Charset` label is ignored with a warning**, as
+  go-fast-html ignores its own: `xml.charset_unsupported` (warning) names
+  it, and the input is read as its byte order mark, declaration or bytes
+  say. It was `ErrUnsupported` before anything was read, and the
+  command's `-charset` refused it at the start; the command now reads on,
+  as `gofasthtml` does.
 - **`input.external_reference` is one warning for the document** (core
   v0.2.0's rule, as go-fast-html gives it), counting every reference and
   naming each kind: "3 references to files or addresses outside the
