@@ -129,16 +129,10 @@ func paraName(d *xsd.Decl) bool {
 func listName(d *xsd.Decl) bool {
 	return in(lname(d), "list", "liste", "ul", "ol", "dl", "itemizedlist", "orderedlist", "enumeration", "enumeration")
 }
-func itemName(d *xsd.Decl) bool {
-	return in(lname(d), "item", "li", "listitem", "puce", "element")
-}
 func tableName(d *xsd.Decl) bool {
 	return in(lname(d), "table", "tableau", "informaltable", "tbl")
 }
 func rowName(d *xsd.Decl) bool { return in(lname(d), "row", "tr", "rangee", "ligne") }
-func cellName(d *xsd.Decl) bool {
-	return in(lname(d), "cell", "td", "th", "entry", "cellule", "colonne")
-}
 func footnoteName(d *xsd.Decl) bool {
 	return in(lname(d), "fn", "footnote", "notebaspage", "notedebasdepage", "authorialnote")
 }
@@ -190,15 +184,6 @@ func headingChild(d *xsd.Decl) *xsd.Decl {
 		}
 	}
 	return nil
-}
-
-func uriAttr(d *xsd.Decl) string {
-	for _, a := range d.Attrs {
-		if a.Type == xsd.AnyURI && !(a.Name.URI == xsd.XMLNS && a.Name.Local == "base") {
-			return a.Name.Local
-		}
-	}
-	return ""
 }
 
 func (w *writer) attrName(a xsd.Attribute) string {
