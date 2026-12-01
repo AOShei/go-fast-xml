@@ -80,7 +80,7 @@ Core's `structure.heading_level_clamped` (headings nested deeper than 6), `input
 
 ### The built-in profiles
 
-Each built-in profile has a full note in `profiles/<name>.md`: the mapping table, the `Extra` and `Attrs` keys, how to cite, what is left to generic reading and the versions tested. The sections below summarise them; the note is where the mapping is written down. Every profile's own keys carry its prefix, so they cannot collide with core's keys or another profile's. Every built-in profile reads all the text of its documents; what it has no rule for is read generically and counted in `xml.unmapped_elements`. Notes on each profile's dev set (unmapped elements and attributes) are in its note.
+Each built-in profile but `service-public` has a full note in `profiles/<name>.md`: the mapping table, the `Extra` and `Attrs` keys, how to cite, what is left to generic reading and the versions tested. The sections below summarise them; the note is where the mapping is written down. Service-Public's mapping is written down in its section below, which has no separate note. Every profile's own keys carry its prefix, so they cannot collide with core's keys or another profile's. Every built-in profile reads all the text of its documents; what it has no rule for is read generically and counted in `xml.unmapped_elements`. Notes on each profile's dev set (unmapped elements and attributes) are in its note (Service-Public's in its section).
 
 #### Akoma Ntoso (`akn`)
 
