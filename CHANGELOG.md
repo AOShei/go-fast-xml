@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **White space waiting in generic reading takes only its text from the
+  budget.** The white space between the children of an element not yet
+  known to be a block was charged `BlockCost` (128 bytes) as if it were a
+  block, though it never is one: under the text budget, a document whose
+  root holds its elements on lines of their own stopped at about half
+  the budget (2,000,000 paragraphs, one per line: 994,190 blocks, where
+  v0.6.3 gave 1,851,279; now 1,851,279 again). The same document with
+  and without white space between its elements now gives the same blocks
+  (`TestBudgetWhiteSpace`).
 - **`Image.Href`** (core v0.1.33): an image block that stands inside an
   element with a `link` rule (NITF and Akoma Ntoso `a` around an `img`, a
   profile's own) links where that element does, whatever `Options.Spans`

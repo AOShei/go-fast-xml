@@ -193,6 +193,16 @@ type item struct {
 	lead, trail bool // the paragraph's text began or ended with white space
 }
 
+// cost is what the item will take from the text budget: a block its text
+// and BlockCost; white space, which is never a block, only its text (that
+// an element taking it in would hold).
+func (it *item) cost() int {
+	if it.space {
+		return len(it.block.Text)
+	}
+	return len(it.block.Text) + gofastcore.BlockCost
+}
+
 // Generic is the generic consumer. It implements xmlread.Handler.
 type Generic struct {
 	out   *Out
@@ -366,7 +376,7 @@ func (g *Generic) becomeText(d int, at int64) {
 	// The waiting items leave the queue, taken into the block.
 	g.taken = append(g.taken[:0], g.queue[f.qStart:]...)
 	for _, it := range g.taken {
-		g.qSize -= len(it.block.Text) + gofastcore.BlockCost
+		g.qSize -= it.cost()
 	}
 	clear(g.queue[f.qStart:])
 	g.queue = g.queue[:f.qStart]
@@ -465,7 +475,7 @@ func (g *Generic) comment(text string, end int64) {
 
 func (g *Generic) enqueue(it item) {
 	g.queue = append(g.queue, it)
-	g.qSize += len(it.block.Text) + gofastcore.BlockCost
+	g.qSize += it.cost()
 	g.peak = max(g.peak, len(g.queue))
 	g.checkHeld()
 }
@@ -509,7 +519,7 @@ func (g *Generic) flush(force bool) {
 		}
 	}
 	for i := range n {
-		g.qSize -= len(g.queue[i].block.Text) + gofastcore.BlockCost
+		g.qSize -= g.queue[i].cost()
 	}
 	copy(g.queue, g.queue[n:])
 	clear(g.queue[len(g.queue)-n:])
