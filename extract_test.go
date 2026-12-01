@@ -160,7 +160,7 @@ func TestMetadata(t *testing.T) {
 		m.Extra[ExtraNoNamespaceSchemaLocation] != "a.xsd" || m.Extra[ExtraDoctypePublic] != "-//X//DTD Y//EN" || m.Extra[ExtraDoctypeSystem] != "y.dtd" {
 		t.Errorf("metadata %+v", m)
 	}
-	if msg := warned(doc, gofastcore.WarnInputExternalReference); !strings.Contains(msg, "external DTD subset (1)") {
+	if msg := warned(doc, gofastcore.WarnInputExternalReference); msg != "1 reference to a file or address outside the document (an external DTD subset); nothing was fetched" {
 		t.Errorf("external reference %q", msg)
 	}
 	if doc.Source.Format != "xml" {
@@ -183,7 +183,7 @@ func TestEntities(t *testing.T) {
 	if msg := warned(doc, WarnEntityUndeclared); !strings.HasPrefix(msg, "1 reference") {
 		t.Errorf("undeclared %q", msg)
 	}
-	if msg := warned(doc, gofastcore.WarnInputExternalReference); !strings.Contains(msg, "external entity reference (1)") {
+	if msg := warned(doc, gofastcore.WarnInputExternalReference); msg != "1 reference to a file or address outside the document (an external entity reference); nothing was fetched" {
 		t.Errorf("external %q", msg)
 	}
 	// With an external subset, the HTML 4 names are assumed.

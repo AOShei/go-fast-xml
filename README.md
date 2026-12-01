@@ -315,7 +315,7 @@ Processing instructions other than the XML declaration and `xml-stylesheet` are 
 | `text.control_characters_removed` | info | part | control characters other than tab and line feed were removed |
 | `text.encoding_detected` | warning | document | no encoding declared, not UTF-8; read in the encoding named |
 | `input.repaired` | warning | document | damaged markup read leniently, with the count |
-| `input.external_reference` | warning | document | one per kind of reference a conforming processor would load, with the count; nothing was loaded |
+| `input.external_reference` | warning | document | one per kind of reference a conforming processor would load, with the count, worded by go-fast-core's `ExternalReferenceMessage` as in every go-fast library: "2 references to files or addresses outside the document (external entity references); nothing was fetched"; nothing was loaded |
 | `input.unread_content` | warning | document; part | processing instructions, with the count (document); MathML in a profile's formula rule, kept as plain text, with the count (part) |
 | `xml.entities_assumed` | info | part | undeclared entities read as the HTML 4 character entities of those names, with the count |
 | `xml.entity_undeclared` | warning | part | undeclared entities kept as written, with the count |
@@ -326,7 +326,7 @@ Processing instructions other than the XML declaration and `xml-stylesheet` are 
 | `xml.skipped_elements` | info | part | profile reading: elements left out by a user profile's `skip` rules |
 | `structure.heading_level_clamped` | info | part | profile reading: headings nested deeper than 6 have level 6 and their level in `Attrs["level"]` |
 
-Part warnings are on the last part. `DraftProfile` returns its own warnings in `Draft.Warnings`: `input.external_reference` (warning; schema parts not read because they are not on disk) and `limit.exceeded` (error; a bound on schema reading cut the draft). No other code is raised.
+Part warnings are on the last part. `DraftProfile` returns its own warnings in `Draft.Warnings`: `input.external_reference` (warning; schema parts not read because they are not on disk, counted and worded by `ExternalReferenceMessage`) and `limit.exceeded` (error; a bound on schema reading cut the draft). No other code is raised.
 
 ## Errors
 

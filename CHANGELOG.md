@@ -8,6 +8,17 @@
   rule 10 (a picture before its text in one frame or shape) are not
   taken up in this change; a table's header rows could already be all
   its rows (`HeaderRows` is at most the number of rows).
+- **`input.external_reference` is worded by core's
+  `ExternalReferenceMessage`**, as in every go-fast library, still one
+  warning for each kind with its count: "1 reference to a file or
+  address outside the document (an external DTD subset); nothing was
+  fetched", where this library wrote "external DTD subset (1); nothing
+  was loaded or fetched"; "2 references ... (external entity
+  references)". `DraftProfile`'s warning likewise: "3 references to files
+  or addresses outside the document (schema locations not read, each a
+  URL, an absolute location, no location or no such file; the draft's
+  notes list them); nothing was fetched". The numbers and the warnings
+  given do not change.
 
 ## v0.6.3 (2026-11-30)
 
