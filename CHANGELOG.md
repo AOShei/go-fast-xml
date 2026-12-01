@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- **Faster reading of names and rules** (P-10). The scanner's names are
+  interned through a small cache of the names met last, one slot for
+  each length and first byte, before the map; and a profile's rule for
+  an element whose name alone decides it (a rule of one step with no
+  test, not anchored, first in the lookup's order) is found by the name,
+  without building the key of the element's path. The output is the same,
+  byte for byte, for every corpus file. Instructions, in-process counter,
+  best of 10 rounds against the code before: a dev sample across the
+  profiles (12 files of each set) 7.1 % fewer, the same files read
+  generically 5.1 %, 200 Service-Public files 4.9 %, 40 JATS files
+  10.5 %, the 10 MiB generic benchmark 3.9 %; bytes allocated up to
+  3.4 % fewer.
+
 - **`text.unmapped_glyphs` is one warning for the part** (core v0.2.0: a
   shared code once per part, naming every kind): byte sequences not
   valid in the encoding and character references to no character are

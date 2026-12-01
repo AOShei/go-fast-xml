@@ -490,6 +490,11 @@ func (e *Engine) active() *sink {
 
 // lookup returns the rule of the element on top of the stack.
 func (e *Engine) lookup() *profile.Rule {
+	// Most names have one rule wherever they stand: it is found by the
+	// name alone, without the key of the path.
+	if r, ok := e.p.Fixed(e.Name(0)); ok {
+		return r
+	}
 	key := e.keybuf[:0]
 	n := min(len(e.frames), e.p.MaxSteps())
 	// The key holds tested attribute values of up to 128 bytes; a longer
