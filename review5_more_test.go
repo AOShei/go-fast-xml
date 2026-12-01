@@ -102,28 +102,24 @@ func TestReview5DoctypeUnclosedRepaired(t *testing.T) {
 	}
 }
 
-// A paragraph cut while reading: each piece's text is in its own source
-// span (the word kept whole moves the next piece's start back), and a run
-// with no white space at all is cut where it stands, nothing lost.
-func TestReview5LongParagraphPieces(t *testing.T) {
+// A paragraph longer than the old bound on a block (1 MiB) is one block,
+// with all its text, in its own source span: no block is cut by size.
+func TestReview5LongParagraphWhole(t *testing.T) {
 	for _, prof := range []string{"", r5Prof} {
-		pre := strings.Repeat("wxyz ", (MaxBlockBytes-6)/5) + "q "
+		pre := strings.Repeat("wxyz ", (MaxCellBytes-6)/5) + "q "
 		src := "<r><p>" + pre + "abc<b>def</b> tail</p></r>"
 		doc := r5Extract(t, prof, src, nil)
-		for i, b := range doc.Parts[0].Blocks {
-			span := noSpace(stripMarkup(src[b.Loc.Offset : b.Loc.Offset+b.Loc.Length]))
-			if !strings.Contains(span, noSpace(b.Text)) {
-				t.Errorf("profile %v: piece %d (%d bytes) is not in its span", prof != "", i, len(b.Text))
-			}
+		bs := doc.Parts[0].Blocks
+		if len(bs) != 1 || bs[0].Continued || !strings.HasSuffix(bs[0].Text, "q abcdef tail") {
+			t.Fatalf("profile %v: %d blocks", prof != "", len(bs))
 		}
-		run := strings.Repeat("a", MaxBlockBytes-2)
+		if span := src[bs[0].Loc.Offset : bs[0].Loc.Offset+bs[0].Loc.Length]; !strings.HasPrefix(span, "<p>") || !strings.HasSuffix(span, "</p>") {
+			t.Errorf("profile %v: span %q...%q", prof != "", span[:10], span[len(span)-10:])
+		}
+		run := strings.Repeat("a", 3*MaxCellBytes)
 		doc = r5Extract(t, prof, "<r><p>"+run+"<b>bbbb</b>cc</p></r>", nil)
-		all := ""
-		for _, b := range doc.Parts[0].Blocks {
-			all += b.Text
-		}
-		if all != run+"bbbbcc" || len(doc.Parts[0].Blocks) != 2 {
-			t.Errorf("profile %v: %d pieces, %d bytes, want 2 pieces, %d bytes", prof != "", len(doc.Parts[0].Blocks), len(all), len(run)+6)
+		if bs := doc.Parts[0].Blocks; len(bs) != 1 || bs[0].Text != run+"bbbbcc" {
+			t.Errorf("profile %v: %d blocks", prof != "", len(bs))
 		}
 	}
 }
@@ -263,9 +259,9 @@ func TestReview5MergesDisjointRandom(t *testing.T) {
 
 // Finding 10 (suspected by the review): the attribute notes of unmapped
 // elements inside a block waited in the block's queue without a bound.
-// They are bounded at MaxPendingBlocks as in generic reading: the block
-// is given as a piece, the notes follow, limit.exceeded says so, and
-// nothing is lost.
+// They are bounded at MaxPendingBlocks as in generic reading: the notes
+// past it are left out, limit.exceeded says so, and the block's text is
+// whole, before its notes.
 func TestReview5PendingNotesBounded(t *testing.T) {
 	n := generic.MaxPendingBlocks + 100
 	src := "<r><p>lead " + strings.Repeat(`<x a="v">w </x>`, n) + "end</p></r>"
@@ -284,11 +280,11 @@ func TestReview5PendingNotesBounded(t *testing.T) {
 			words += strings.Count(b.Text, "w")
 		}
 	}
-	if notes != n || words != n {
-		t.Errorf("%d notes and %d words, want %d each", notes, words, n)
+	if notes != generic.MaxPendingBlocks || words != n {
+		t.Errorf("%d notes and %d words, want %d and %d", notes, words, generic.MaxPendingBlocks, n)
 	}
 	if firstNote != 1 {
-		t.Errorf("the first note is block %d; want 1, after the first piece", firstNote)
+		t.Errorf("the first note is block %d; want 1, after the block", firstNote)
 	}
 }
 

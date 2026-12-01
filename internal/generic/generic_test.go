@@ -13,7 +13,13 @@ import (
 // run reads src with the generic consumer.
 func run(t *testing.T, src string) (*Generic, *gofastcore.Part) {
 	t.Helper()
-	ctx, budget := gofastcore.WithTextBudget(context.Background(), gofastcore.Limits{})
+	return runWith(t, src, gofastcore.Limits{})
+}
+
+// runWith reads src with the generic consumer under limits.
+func runWith(t *testing.T, src string, limits gofastcore.Limits) (*Generic, *gofastcore.Part) {
+	t.Helper()
+	ctx, budget := gofastcore.WithTextBudget(context.Background(), limits)
 	defer budget.Close()
 	part := &gofastcore.Part{Kind: gofastcore.PartBody, Number: 1}
 	g := New(&Out{Part: part, Budget: budget}, Options{})
@@ -26,7 +32,9 @@ func run(t *testing.T, src string) (*Generic, *gofastcore.Part) {
 }
 
 // Review finding 1: attribute notes of nested elements, with no end tag
-// yet, do not pile up past the queue's bound.
+// yet, do not pile up past the queue's bound: the text budget, which
+// they would all take from. Under a budget they do not fit in, the queue
+// stays within it and reading stops; with room, every note is written.
 func TestQueueBoundAtStart(t *testing.T) {
 	var b strings.Builder
 	for range 40 {
@@ -39,11 +47,16 @@ func TestQueueBoundAtStart(t *testing.T) {
 	b.WriteString("t")
 	b.WriteString(strings.Repeat("</e>", 40))
 	g, part := run(t, b.String())
-	if g.peak > MaxPendingBlocks+1000 {
-		t.Errorf("queue reached %d blocks", g.peak)
-	}
 	if len(part.Blocks) != 40*1000+1 {
 		t.Errorf("%d blocks", len(part.Blocks))
+	}
+	const budget = 1 << 20
+	g, part = runWith(t, b.String(), gofastcore.Limits{MaxTextBytes: budget})
+	if cost := g.peak * gofastcore.BlockCost; cost > budget+1000*gofastcore.BlockCost {
+		t.Errorf("queue reached %d blocks under a budget of %d bytes", g.peak, budget)
+	}
+	if !g.out.Spent() || len(part.Blocks) >= 40*1000 {
+		t.Errorf("%d blocks, spent %v", len(part.Blocks), g.out.Spent())
 	}
 }
 

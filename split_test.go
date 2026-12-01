@@ -97,9 +97,9 @@ func TestProfileUnmappedPerPart(t *testing.T) {
 	}
 }
 
-// TestProfileSpansSurviveSplit: a paragraph over the block bound keeps its
-// spans, each on the piece that holds it; one across the cut is in two.
-func TestProfileSpansSurviveSplit(t *testing.T) {
+// TestProfileSpansLongParagraph: a paragraph longer than the old bound on
+// a block (1 MiB) is one block with all its spans, each whole.
+func TestProfileSpansLongParagraph(t *testing.T) {
 	if testing.Short() {
 		t.Skip("builds 4 MiB of text")
 	}
@@ -116,12 +116,14 @@ func TestProfileSpansSurviveSplit(t *testing.T) {
 	type got struct{ text, href string }
 	var spans []got
 	var bold []string
-	pieces := 0
-	for _, b := range blocks(doc) {
-		pieces++
+	bs := blocks(doc)
+	if len(bs) != 2 || bs[0].Continued || bs[1].Continued {
+		t.Fatalf("%d blocks", len(bs))
+	}
+	for _, b := range bs {
 		for _, sp := range b.Spans {
 			if sp.Start < 0 || sp.End > len(b.Text) || sp.Start >= sp.End {
-				t.Fatalf("span %+v out of a piece of %d bytes", sp, len(b.Text))
+				t.Fatalf("span %+v out of a block of %d bytes", sp, len(b.Text))
 			}
 			s := b.Text[sp.Start:sp.End]
 			if sp.Style == gofastcore.StyleBold {
@@ -134,12 +136,9 @@ func TestProfileSpansSurviveSplit(t *testing.T) {
 			spans = append(spans, got{s, sp.Href})
 		}
 	}
-	if pieces < 4 {
-		t.Fatalf("%d pieces", pieces)
-	}
-	want := []got{{"first", "h1"}, {"across", "h2"}, {big + " end", "h2"}, {"last", "h3"},
-		{"z z z z z ... z z z z z", "h4"}, {"z z z z z ... z z z z z", "h4"}, {"five", "h5"}}
-	want[2].text = want[2].text[:10] + "..." + want[2].text[len(want[2].text)-10:]
+	across := "across " + big + " end"
+	want := []got{{"first", "h1"}, {across[:10] + "..." + across[len(across)-10:], "h2"}, {"last", "h3"},
+		{"z z z z z ... z z z z z", "h4"}, {"five", "h5"}}
 	if len(spans) != len(want) {
 		t.Fatalf("spans %v, want %v", spans, want)
 	}

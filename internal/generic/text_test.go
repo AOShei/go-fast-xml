@@ -1,7 +1,6 @@
 package generic
 
 import (
-	"strings"
 	"testing"
 )
 
@@ -44,22 +43,5 @@ func TestCleanName(t *testing.T) {
 	var b Builder
 	if got := CleanName("a"+repl+"b\x01"+c1+eAc, &b); got != "a"+repl+"b"+eAc || b.Removed != 2 {
 		t.Errorf("%q removed %d", got, b.Removed)
-	}
-}
-
-func TestSplit(t *testing.T) {
-	var b Builder
-	b.Append([]byte(strings.Repeat("word ", 100)), false)
-	piece := b.Split(42)
-	if len(piece) > 42 || strings.HasSuffix(piece, " ") || strings.HasPrefix(b.String(), " ") {
-		t.Errorf("piece %q, rest %q", piece, b.String()[:10])
-	}
-	if got := piece + " " + b.String(); got != strings.TrimSpace(strings.Repeat("word ", 100)) {
-		t.Errorf("pieces do not join back")
-	}
-	b.Reset()
-	b.Append([]byte(strings.Repeat(eAc, 50)), false)
-	if piece := b.Split(41); len(piece) != 40 {
-		t.Errorf("cut inside a character: %d", len(piece))
 	}
 }

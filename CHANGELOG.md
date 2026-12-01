@@ -2,6 +2,44 @@
 
 ## Unreleased
 
+- **No block is cut by size** (go-fast is not a text splitter or chunker:
+  go-fast-core's README, Series conventions, core PR #64). A paragraph,
+  heading, item or comment longer than 1 MiB (`MaxBlockBytes`) was given
+  in pieces marked `Continued`, in generic reading and with a profile; it
+  is now one block, with its element's or comment's `Loc` and every span
+  whole. A block is bounded by the text budget (`Limits.MaxTextBytes`)
+  alone: text that would pass what the budget has left is cut there,
+  reading stops, and `limit.exceeded` says the budget was spent.
+  go-fast-xml no longer calls core's `blocktext.Cut` or `CutPoint`.
+- **Past 8,192 notes waiting for a block, later notes are left out**
+  (`limit.exceeded`: "N notes (attributes, comments) left out"), where
+  the block's text was given as a piece with the notes after it. In
+  generic reading, the blocks waiting for an element not yet known to be
+  a block are held within the text budget, where past 4 MiB or 8,192
+  blocks the element was taken for a container and its text after that
+  point made a block of its own: an element is now one block however
+  much its children hold.
+- **`MaxCellBytes`** (1 MiB) names the bound that cuts a text that is no
+  block of its own (a table cell, a value, a label, an embedded
+  document's content and fallback text), as `MaxBlockBytes` did; such a
+  text crossing it now keeps what fits, where the token that crossed it
+  was dropped. **`MaxBlockBytes` is deprecated**, equal to
+  `MaxCellBytes`, and kept so that code naming it still builds: the
+  module is v0.x, but no caller needs to break for a constant.
+- Over the corpus with spans, JSON against the code before this change:
+  every file is the same (9,300 dev, 3,077 held-out, 34 test files): none
+  has a block over 1 MiB or more than 8,192 notes waiting for one.
+  Memory, peak resident size of the command writing JSON, before and
+  after: a 64 MiB paragraph 473 and 475 MiB (now one block where it was
+  65 pieces); the same in DocBook 443 and 454 MiB; a 64 MiB comment 479
+  and 476 MiB; 200,000 attribute notes in one paragraph 485 and 49 MiB
+  (8,192 notes kept, where all were written between pieces); 2,000,000
+  paragraphs waiting for an element that then has text, read until the
+  default text budget is spent, 3,180 and 3,643 MiB (the waiting blocks
+  are held until the budget stops reading, where they were written out
+  every 4 MiB; the output is the same 1,826,091 blocks). `TestLargeStream`
+  (200 MiB of small elements): peak heap 10 MiB before, 8 MiB after.
+
 - **Pins go-fast-core v0.1.33** (was v0.1.31). Of v0.1.32 and v0.1.33,
   `ExternalReferenceMessage` bears on this library (below). `fieldcode`
   reads Word fields; rules 8 and 9 were met in v0.6.3; `Image.Href` and

@@ -57,9 +57,19 @@ const (
 	// than the decode budget (Limits.MaxDecodedBytes) has left.
 	EntityExpansionBase  = 1 << 20
 	EntityExpansionRatio = 8
-	// MaxBlockBytes bounds the text of one block; a longer text is split
-	// into blocks marked Continued.
-	MaxBlockBytes = generic.MaxBlockBytes
+	// MaxCellBytes bounds a text that is not a block of its own: a table
+	// cell, a value, a label, an embedded document's content and its
+	// fallback text. A longer one is cut (limit.exceeded). A block is
+	// never cut by size: it is bounded only by the text budget
+	// (Limits.MaxTextBytes), which truncates it with limit.exceeded.
+	MaxCellBytes = generic.MaxCellBytes
+	// MaxBlockBytes was the size past which a block was given in pieces
+	// marked Continued.
+	//
+	// Deprecated: no block is split any more (go-fast is not a text
+	// splitter: go-fast-core's README, Series conventions). It is kept so
+	// that code naming it still builds, and equals MaxCellBytes.
+	MaxBlockBytes = MaxCellBytes
 	// MaxNameBytes bounds an element or attribute name in Attrs.
 	MaxNameBytes = generic.MaxNameBytes
 	// MaxPathBytes bounds Attrs["element"].
@@ -381,7 +391,7 @@ func (e *Extractor) extract(ctx context.Context, r io.ReaderAt, size int64, opts
 	if d.eng != nil {
 		parts = d.eng.Parts()
 		out.ValuesCut += d.eng.ValuesCut
-		out.PendingCut += d.eng.PendingCut
+		out.NotesCut += d.eng.NotesCut
 	}
 	metadata(doc, rep, enc, out)
 	if d.used != nil {
@@ -470,7 +480,7 @@ func engineWarnings(part *gofastcore.Part, e *engine.Engine) {
 		limit(fmt.Sprintf("%s past %d columns cut", plural(e.ColumnsCut, "table", "tables"), engine.MaxTableColumns))
 	}
 	if e.TextCut > 0 {
-		limit(fmt.Sprintf("%s (table cells, values, labels) longer than %d bytes cut", plural(e.TextCut, "text", "texts"), MaxBlockBytes))
+		limit(fmt.Sprintf("%s (table cells, values, labels) longer than %d bytes cut", plural(e.TextCut, "text", "texts"), MaxCellBytes))
 	}
 	if e.RowSpanCut > 0 {
 		limit(fmt.Sprintf("%s spanning more than %d rows cut to that span", plural(e.RowSpanCut, "cell", "cells"), engine.MaxRowSpan))
@@ -479,7 +489,7 @@ func engineWarnings(part *gofastcore.Part, e *engine.Engine) {
 		limit(fmt.Sprintf("%s past 100000 in one block left out", plural(e.SpansCut, "span", "spans")))
 	}
 	if e.DocsCut > 0 {
-		limit(fmt.Sprintf("%s of embedded documents longer than %d bytes cut", plural(e.DocsCut, "content", "contents"), MaxBlockBytes))
+		limit(fmt.Sprintf("%s of embedded documents longer than %d bytes cut", plural(e.DocsCut, "content", "contents"), MaxCellBytes))
 	}
 	if e.ChildrenCut > 0 {
 		limit(fmt.Sprintf("%s past %d not handed to the child extractor; their text is in the body", plural(e.ChildrenCut, "embedded document", "embedded documents"), maxChildren))
@@ -721,9 +731,9 @@ func partWarnings(part *gofastcore.Part, g interface{ Counts() int }, out *gener
 	if stats.AttrsCut > 0 {
 		limit(fmt.Sprintf("%s past %d on one element not read", plural(stats.AttrsCut, "attribute", "attributes"), MaxAttributes))
 	}
-	if out.PendingCut > 0 {
-		limit(fmt.Sprintf("%s by the bound on what waits for a block (%d blocks, %d bytes): more notes waited for a block, or more blocks for an element not yet known to be a block, than it allows; that block's text was given in pieces, with the waiting blocks between them",
-			plural(out.PendingCut, "cut", "cuts"), generic.MaxPendingBlocks, generic.MaxPendingBytes))
+	if out.NotesCut > 0 {
+		limit(fmt.Sprintf("%s (attributes, comments) left out: more than %d waited for the block they stand in",
+			plural(out.NotesCut, "note", "notes"), generic.MaxPendingBlocks))
 	}
 	if out.NamesCut > 0 {
 		limit(fmt.Sprintf("%s longer than %d bytes cut", plural(out.NamesCut, "name", "names"), MaxNameBytes))
@@ -739,7 +749,7 @@ func partWarnings(part *gofastcore.Part, g interface{ Counts() int }, out *gener
 		limit(fmt.Sprintf("%s not read: those in scope held %d bytes", plural(stats.BindingsCut, "namespace declaration", "namespace declarations"), xmlscan.MaxBindingBytes))
 	}
 	switch {
-	case out.Stopped:
+	case out.Stopped, out.Full:
 		limit(fmt.Sprintf("the text budget (Limits.MaxTextBytes) was spent; reading stopped with about %d bytes of input left unread", max(size-at, 0)))
 	case errors.Is(runErr, xmlscan.ErrTokenTooLarge):
 		limit(fmt.Sprintf("%s; reading stopped there with about %d bytes of input left unread", tooLarge(runErr), max(size-at, 0)))

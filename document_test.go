@@ -265,11 +265,11 @@ func TestDocumentMaxChildren(t *testing.T) {
 }
 
 func TestDocumentSizeBound(t *testing.T) {
-	long := strings.Repeat("<p>abc</p>", MaxBlockBytes/10+100)
+	long := strings.Repeat("<p>abc</p>", MaxCellBytes/10+100)
 	src := `<doc><sec><t>T</t><d>` + strings.NewReplacer("<", "&lt;", ">", "&gt;").Replace(long) + `</d></sec></doc>`
 	var got []handed
 	doc := docExtract(t, src, &got, nil, nil)
-	if len(got) != 1 || len(got[0].data) != MaxBlockBytes || got[0].data != long[:MaxBlockBytes] {
+	if len(got) != 1 || len(got[0].data) != MaxCellBytes || got[0].data != long[:MaxCellBytes] {
 		t.Fatalf("handed %d bytes", len(got[0].data))
 	}
 	if !doc.Parts[0].Has(gofastcore.WarnLimitExceeded) {
@@ -278,7 +278,7 @@ func TestDocumentSizeBound(t *testing.T) {
 	// Without a child extractor the paragraph is cut the same way.
 	doc = docExtract(t, src, nil, nil, nil)
 	bs := blocks(doc)
-	if len(bs) != 2 || len(bs[1].Text) > MaxBlockBytes || !doc.Parts[0].Has(gofastcore.WarnLimitExceeded) {
+	if len(bs) != 2 || len(bs[1].Text) > MaxCellBytes || !doc.Parts[0].Has(gofastcore.WarnLimitExceeded) {
 		t.Errorf("%d blocks, %d bytes", len(bs), len(bs[len(bs)-1].Text))
 	}
 }

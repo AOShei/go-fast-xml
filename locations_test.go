@@ -254,10 +254,10 @@ func TestLocationsInEncodings(t *testing.T) {
 // entities, CDATA, CR LF, a byte order mark, comments and long texts.
 func TestLocationsHoldText(t *testing.T) {
 	r := rand.New(rand.NewPCG(1, 2))
-	n, continued := 300, 0
+	n, long := 300, 0
 	defer func() {
-		if continued == 0 {
-			t.Error("no block was split")
+		if long == 0 && !testing.Short() {
+			t.Error("no block longer than 1 MiB")
 		}
 	}()
 	for i := range n {
@@ -273,7 +273,10 @@ func TestLocationsHoldText(t *testing.T) {
 		checkLocations(t, fmt.Sprintf("doc %d", i), src, doc, func(b []byte) string { return string(b) })
 		for _, b := range doc.Parts[0].Blocks {
 			if b.Continued {
-				continued++
+				t.Errorf("doc %d: a block is Continued: no block is split", i)
+			}
+			if len(b.Text) > MaxCellBytes {
+				long++ // whole, where it was split before
 			}
 		}
 	}

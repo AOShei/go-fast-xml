@@ -108,12 +108,11 @@ type sink struct {
 	end      int64
 	pieces   int
 	pieceAt  int64
-	word     generic.WordMark // where the last word starts
-	done     bool             // an item has its text
-	fresh    bool             // a line was just started (an item's marker written)
-	auto     bool             // the marker is an ordered list's number, not from the file
-	verbatim bool             // white space kept as written (code)
-	restart  bool             // a part broke the block: the next text starts a block
+	done     bool // an item has its text
+	fresh    bool // a line was just started (an item's marker written)
+	auto     bool // the marker is an ordered list's number, not from the file
+	verbatim bool // white space kept as written (code)
+	restart  bool // a part broke the block: the next text starts a block
 	// structure captures
 	structure bool
 	sb        []byte
@@ -126,7 +125,6 @@ func (s *sink) reset(kind sinkKind, start int64) {
 	s.gen++
 	s.kind, s.start, s.end, s.pieces, s.pieceAt, s.done, s.restart = kind, start, start, 0, start, false, false
 	s.b.Reset()
-	s.word.OK = false
 	s.opened, s.after, s.marker = 0, nil, ""
 	s.structure, s.sb, s.levels, s.cut, s.href = false, s.sb[:0], s.levels[:0], false, ""
 	s.fresh, s.auto, s.verbatim = false, false, false
@@ -339,9 +337,6 @@ type Engine struct {
 	// extra collects the values of each Metadata.Extra key, joined as
 	// they come and written to Meta.Extra once, at Finish.
 	extra map[string]*strings.Builder
-	// wordCut: a piece is being cut while reading (cutSink), at the last
-	// white space held rather than where the next token starts.
-	wordCut bool
 
 	parts  []*gofastcore.Part
 	stored *gofastcore.Part
@@ -375,10 +370,10 @@ type Engine struct {
 	ValuesCut, ColumnsCut, SpansCut, TextCut, PartsCut int
 	// RowSpanCut counts cells whose row span was cut to MaxRowSpan.
 	RowSpanCut int
-	// PendingCut counts blocks cut because more than MaxPendingBlocks
-	// attribute notes waited for them.
-	PendingCut int
-	Controls   int
+	// NotesCut counts notes left out because MaxPendingBlocks notes
+	// already waited for the block they stand in.
+	NotesCut int
+	Controls int
 
 	// Embedded documents ("document" rules): the documents and where each
 	// came from, in file order. DocsCut counts contents cut to
@@ -398,7 +393,6 @@ type Engine struct {
 	com      generic.Builder
 	inCom    bool
 	comStart int64
-	comParts int
 	scratch  generic.Builder
 }
 
@@ -427,7 +421,7 @@ func (e *Engine) Parts() []*gofastcore.Part {
 }
 
 // Stop implements xmlread.Handler.
-func (e *Engine) Stop() bool { return e.out.Stopped }
+func (e *Engine) Stop() bool { return e.out.Spent() }
 
 // Path, for the profile's matching: index 0 is the element being started.
 
@@ -944,19 +938,11 @@ func (e *Engine) startUnmapped(f *frame, el *xmlread.Element) {
 		s.after = e.attrNotes(el, s.after)
 		if len(s.after) > generic.MaxPendingBlocks {
 			// The notes waiting for the block are bounded, as in
-			// generic reading: the block's text so far is given as a
-			// piece (when the sink makes a block) and the notes follow.
-			e.PendingCut++
-			e.wordCut = true
-			if e.givePiece(s, el.Start) {
-				e.out.Splits++
-			}
-			e.wordCut = false
-			after := s.after
-			s.after = nil
-			for _, b := range after {
-				e.add(b, e.sinkFrame(s), false)
-			}
+			// generic reading: the ones past the bound are left out;
+			// the block's text is never cut.
+			e.NotesCut += len(s.after) - generic.MaxPendingBlocks
+			clear(s.after[generic.MaxPendingBlocks:])
+			s.after = s.after[:generic.MaxPendingBlocks]
 		}
 		return
 	}
@@ -1805,7 +1791,7 @@ func (e *Engine) finishSink(s *sink, f *frame, kind gofastcore.Kind, origin gofa
 			// A block whose only text is its label: the label is its text.
 			text, s.marker = s.marker, ""
 		}
-		b := gofastcore.Block{Kind: kind, Origin: origin, Text: text, Marker: s.marker, Continued: s.pieces > 0,
+		b := gofastcore.Block{Kind: kind, Origin: origin, Text: text, Marker: s.marker,
 			Loc: gofastcore.Location{Offset: s.pieceAt, Length: max(end-s.pieceAt, 0)}, Spans: spans}
 		if origin == gofastcore.OriginInferred {
 			b.Attrs = map[string]string{generic.AttrElement: e.pathTo(f)}
@@ -1928,36 +1914,38 @@ func (e *Engine) Text(r *xmlread.Reader, t []byte, start, end int64) {
 	}
 	if e.doc != nil && s == e.doc.sink {
 		// A document rule's text: handed over, and gathered as its
-		// fallback paragraph, both cut at MaxBlockBytes.
+		// fallback paragraph, both cut at MaxCellBytes.
 		e.docText(t)
 		if s.cut {
 			return
 		}
-		if s.b.Len()+len(t) > generic.MaxBlockBytes {
-			t = t[:cutAt(t, generic.MaxBlockBytes-s.b.Len())]
+		if s.b.Len()+len(t) > generic.MaxCellBytes {
+			t = t[:cutAt(t, generic.MaxCellBytes-s.b.Len())]
 			// An attachment is handed over up to its own bound; only
 			// its fallback text is cut here.
 			s.cut, e.doc.cut = true, e.doc.cut || !e.doc.base64
 		}
 	}
-	if s.b.Len() > 0 && s.b.Len()+len(t) > generic.MaxBlockBytes {
-		e.cutSink(s, start)
-	}
 	if s.cut {
 		return
+	}
+	switch {
+	case e.blockSink(s):
+		// A block is whole however long, within the text budget.
+		t = e.out.Fit(t, s.b.Len(), 0)
+	case s.b.Len()+len(t) > generic.MaxCellBytes:
+		// A cell, a value or a label is cut at its bound.
+		t = t[:cutAt(t, generic.MaxCellBytes-s.b.Len())]
+		s.cut = true
+		e.TextCut++
 	}
 	if s.restart && !spaceOnly(t) {
 		s.restart, s.pieceAt = false, start
 	}
-	pos0, trail := s.b.Pos(), s.b.Trail()
 	s.b.Append(t, preserve)
-	s.word.Note(&s.b, t, start, end, pos0, trail, e.out.UTF8)
 	s.end = max(s.end, end)
 	if !spaceOnly(t) {
 		s.fresh = false
-	}
-	if len(s.b.Text()) > generic.MaxBlockBytes {
-		e.cutSink(s, start)
 	}
 }
 
@@ -1970,23 +1958,6 @@ func spaceOnly(t []byte) bool {
 	return true
 }
 
-// cutSink deals with a text that reached MaxBlockBytes: a block's text so
-// far is given as a piece and the rest continues it; a value or a cell is
-// cut there.
-func (e *Engine) cutSink(s *sink, at int64) {
-	e.wordCut = true
-	ok := e.givePiece(s, at)
-	e.wordCut = false
-	if !ok {
-		if !s.cut {
-			s.cut = true
-			e.TextCut++
-		}
-		return
-	}
-	e.out.Splits++
-}
-
 // sinkFrame returns the frame whose element opened s, or nil.
 func (e *Engine) sinkFrame(s *sink) *frame {
 	for i := len(e.frames) - 1; i >= 0; i-- {
@@ -1997,16 +1968,27 @@ func (e *Engine) sinkFrame(s *sink) *frame {
 	return nil
 }
 
+// blockSink reports whether s makes a block of its own, whose text is
+// never cut, rather than a cell, a value or a label.
+func (e *Engine) blockSink(s *sink) bool {
+	if s.kind == skStray {
+		return true
+	}
+	f := e.sinkFrame(s)
+	return f != nil && (s.kind == skBlock || s.kind == skItem || s.kind == skHeading) && f.capture == nil && f.rule != nil &&
+		f.rule.As != profile.AsLabel && f.rule.DuplicateOf == ""
+}
+
 // givePiece gives a block's text so far as a block of its own, when the
-// sink is one that makes a block; it reports whether it did.
+// sink is one that makes a block (a part starts inside it); it reports
+// whether it did.
 func (e *Engine) givePiece(s *sink, at int64) bool {
 	f := e.sinkFrame(s)
 	switch {
 	case s.kind == skStray:
 		f = &e.frames[min(e.strayAt, len(e.frames)-1)]
 		e.piece(s, f, gofastcore.KindParagraph, gofastcore.OriginInferred, at)
-	case f != nil && (s.kind == skBlock || s.kind == skItem || s.kind == skHeading) && f.capture == nil && f.rule != nil &&
-		f.rule.As != profile.AsLabel && f.rule.DuplicateOf == "":
+	case e.blockSink(s):
 		kind := gofastcore.KindParagraph
 		switch f.rule.As {
 		case profile.AsHeading:
@@ -2049,56 +2031,33 @@ func (e *Engine) breakOpen(at int64) bool {
 	return true
 }
 
+// piece gives the block's text so far as a block, when a part starts
+// inside it (breakOpen): what follows is a block of the new part.
 func (e *Engine) piece(s *sink, f *frame, kind gofastcore.Kind, origin gofastcore.Origin, at int64) {
-	for len(s.b.Text()) > generic.MaxBlockBytes || s.b.Len() > 0 {
-		// The builder cuts the text and its spans: a span across the cut
-		// is in both pieces, and those of the inline elements still open
-		// go on in the next.
-		var text string
-		var spans []gofastcore.Span
-		kept, end := false, at
-		if len(s.b.Text()) > generic.MaxBlockBytes {
-			text, spans, _, _ = s.b.Cut(s.b.CutPoint(generic.MaxBlockBytes))
-		} else if e.wordCut && s.word.OK {
-			// Cut while reading: at the last white space held, the word
-			// after it kept for the text that continues it, which starts
-			// where the word does.
-			if cut := s.b.WordCut(s.word.Pos); cut >= 0 {
-				text, spans, _, _ = s.b.Cut(cut)
-				kept, end = true, s.word.At
-			} else {
-				text, spans, _ = s.b.Finish()
-			}
-		} else {
-			text, spans, _ = s.b.Finish()
-		}
-		s.word.OK = false
+	if s.b.Len() > 0 {
+		text, spans, _ := s.b.Finish()
 		s.opened = 0
-		if text == "" {
-			break
-		}
-		b := gofastcore.Block{Kind: kind, Origin: origin, Text: text, Marker: s.marker, Continued: s.pieces > 0,
-			Loc: gofastcore.Location{Offset: s.pieceAt, Length: max(end-s.pieceAt, 0)}, Spans: spans}
-		if origin == gofastcore.OriginInferred {
-			b.Attrs = map[string]string{generic.AttrElement: e.pathTo(f)}
-		}
-		if kind == gofastcore.KindListItem {
-			b.Level = uint8(min(max(f.ld, 1), 255))
-		}
-		if kind == gofastcore.KindHeading {
-			b.Level = uint8(min(e.level(f), 255))
-		}
-		e.kindAttrs(&b, f)
-		r := e.add(b, f, s.pieces == 0)
-		e.placed(s.id, r)
-		if s.pieces == 0 && f != nil {
-			f.ref = r
-		}
-		s.marker = ""
-		s.pieces++
-		s.pieceAt = end
-		if kept {
-			break
+		if text != "" {
+			b := gofastcore.Block{Kind: kind, Origin: origin, Text: text, Marker: s.marker,
+				Loc: gofastcore.Location{Offset: s.pieceAt, Length: max(at-s.pieceAt, 0)}, Spans: spans}
+			if origin == gofastcore.OriginInferred {
+				b.Attrs = map[string]string{generic.AttrElement: e.pathTo(f)}
+			}
+			if kind == gofastcore.KindListItem {
+				b.Level = uint8(min(max(f.ld, 1), 255))
+			}
+			if kind == gofastcore.KindHeading {
+				b.Level = uint8(min(e.level(f), 255))
+			}
+			e.kindAttrs(&b, f)
+			r := e.add(b, f, s.pieces == 0)
+			e.placed(s.id, r)
+			if s.pieces == 0 && f != nil {
+				f.ref = r
+			}
+			s.marker = ""
+			s.pieces++
+			s.pieceAt = at
 		}
 	}
 	if s.kind == skItem {
@@ -2110,7 +2069,7 @@ func (e *Engine) piece(s *sink, f *frame, kind gofastcore.Kind, origin gofastcor
 // at its place.
 func (e *Engine) Comment(r *xmlread.Reader, t []byte, final bool, start, end int64) {
 	if !e.inCom {
-		e.inCom, e.comStart, e.comParts = true, start, 0
+		e.inCom, e.comStart = true, start
 		e.com.Reset()
 		if e.doc != nil {
 			e.doc.comment(nil, true, false)
@@ -2119,16 +2078,8 @@ func (e *Engine) Comment(r *xmlread.Reader, t []byte, final bool, start, end int
 	if e.doc != nil {
 		e.doc.comment(t, false, final)
 	}
-	if e.com.Len() > 0 && e.com.Len()+len(t) > generic.MaxBlockBytes {
-		e.comment(e.com.String(), start)
-		e.com.Reset()
-		e.comStart = start
-	}
-	e.com.Append(t, true)
-	for len(e.com.Text()) > generic.MaxBlockBytes {
-		e.comment(e.com.Split(generic.MaxBlockBytes), end)
-		e.comStart = end
-	}
+	// The comment is whole however long, within the text budget.
+	e.com.Append(e.out.Fit(t, e.com.Len(), 0), true)
 	if final {
 		e.comment(e.com.String(), end)
 		e.com.Reset()
@@ -2140,18 +2091,23 @@ func (e *Engine) comment(text string, end int64) {
 	if text == "" {
 		return
 	}
-	b := gofastcore.Block{Kind: gofastcore.KindNote, Text: text, Continued: e.comParts > 0,
+	b := gofastcore.Block{Kind: gofastcore.KindNote, Text: text,
 		Attrs: map[string]string{gofastcore.AttrStored: gofastcore.StoredMarkupComment},
 		Loc:   gofastcore.Location{Offset: e.comStart, Length: max(end-e.comStart, 0)}}
-	e.comParts++
 	if d := e.doc; d != nil && len(d.notes) < generic.MaxPendingBlocks {
 		// Inside a document rule's element: the child's, unless its text
 		// stays in the body (endDocument).
 		d.notes = append(d.notes, b)
 		return
 	}
-	if s := e.active(); s != nil && len(s.after) < generic.MaxPendingBlocks {
-		s.after = append(s.after, b)
+	if s := e.active(); s != nil {
+		// It follows the block it stands in; past the bound on the notes
+		// waiting for it, it is left out.
+		if len(s.after) < generic.MaxPendingBlocks {
+			s.after = append(s.after, b)
+		} else {
+			e.NotesCut++
+		}
 		return
 	}
 	var f *frame
@@ -2565,9 +2521,6 @@ func (e *Engine) endRule(f *frame, end int64) blockRef {
 			e.holdDuplicate(f, s, kind, end)
 		} else {
 			f.ref = e.finishSink(s, f, kind, gofastcore.OriginNative, end)
-			if s.pieces > 0 {
-				e.out.Splits++
-			}
 		}
 		e.putSink(s)
 		e.matchDuplicate(f)
@@ -2704,7 +2657,9 @@ func (e *Engine) endRest(f *frame) {
 // stood.
 func (e *Engine) keepAfter(s *sink, f *frame) {
 	for _, b := range s.after {
-		if o := e.active(); o != nil && o != s && len(o.after) < generic.MaxPendingBlocks {
+		if o := e.active(); o != nil && o != s && len(o.after) >= generic.MaxPendingBlocks {
+			e.NotesCut++ // past the bound on the notes waiting for the block
+		} else if o != nil && o != s {
 			o.after = append(o.after, b)
 		} else {
 			e.add(b, f, false)
