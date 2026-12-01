@@ -5,6 +5,7 @@
 package engine
 
 import (
+	"bytes"
 	"fmt"
 	"math"
 	"slices"
@@ -43,10 +44,6 @@ const (
 	// AttrHeaderSource is "profile" on a table whose header row is the
 	// profile's fixed text.
 	AttrHeaderSource = "header_source"
-	// AttrTitle is a link's title ("title") in its stored record.
-	AttrTitle = "title"
-	// AttrHref is the address of a link, on its record in the stored part.
-	AttrHref = "href"
 )
 
 // Options are the engine's settings.
@@ -139,7 +136,22 @@ func (r blockRef) ok() bool { return r.part != nil }
 
 func (r blockRef) get() *gofastcore.Block { return &r.part.Blocks[r.i] }
 
-type kv struct{ k, v string }
+// kv is a key and its value; src names the attribute the value was read
+// from (the key when it was not read from one).
+type kv struct{ k, v, src string }
+
+// source names the attribute a value is read from, as an attribute note
+// names it: the attribute's name (xml:lang with its prefix), or key when
+// the value is a literal or read from a child.
+func source(v *profile.Value, key string) string {
+	if v == nil || v.IsLiteral || v.Child != nil || v.Structure != nil || v.AttrChild != nil || v.Codepoint || v.Attr.Local == "" {
+		return key
+	}
+	if v.Attr.URI == xmlscan.XMLNamespace {
+		return "xml:" + v.Attr.Local
+	}
+	return v.Attr.Local
+}
 
 type slot struct {
 	v      *profile.Value
@@ -224,9 +236,14 @@ type frame struct {
 	partAt *gofastcore.Part
 	idxAt  int
 
-	first     blockRef
-	firstSet  []kv
-	own       []kv
+	first    blockRef
+	firstSet []kv
+	own      []kv
+	// lits: the literal values an inline's rule gives (a profile's
+	// marker such as "db.element": "xref"), put on its attribute notes.
+	lits []kv
+	// textAt: where an inline's text starts in its sink's text.
+	textAt    int
 	anchor    string
 	ref       blockRef
 	held      *held
@@ -237,13 +254,12 @@ type frame struct {
 	span    *sink
 	spanGen uint64 // span.gen when the inline began
 	// spanH is the span of the inline's style and link in span's text,
-	// open while spanOn; textH, open while textOn, is its text, for what a
-	// link has besides its address.
-	spanH, textH   blocktext.Span
-	spanOn, textOn bool
-	href           string
-	title          string
-	valAttr        string
+	// open while spanOn.
+	spanH   blocktext.Span
+	spanOn  bool
+	href    string
+	title   string
+	valAttr string
 	// spaced: the sink of an inline "space" rule, given a space when the
 	// element ends.
 	spaced *sink
@@ -1099,7 +1115,7 @@ func (e *Engine) startInline(f *frame, el *xmlread.Element) {
 		s.b.Space()
 		f.spaced = s
 	}
-	f.span, f.spanGen = s, s.gen
+	f.span, f.spanGen, f.textAt = s, s.gen, len(s.b.Text())
 	if r.Link != nil {
 		f.href, _ = e.resolve(f, r.Link, "", useLink)
 	}
@@ -1108,16 +1124,15 @@ func (e *Engine) startInline(f *frame, el *xmlread.Element) {
 	}
 	for _, x := range r.Attrs {
 		if v, ok := e.resolve(f, x.Value, x.Key, useAttr); ok && v != "" {
-			f.own = append(f.own, kv{x.Key, v})
+			if x.Value.IsLiteral {
+				f.lits = append(f.lits, kv{x.Key, v, ""})
+			} else {
+				f.own = append(f.own, kv{x.Key, v, source(x.Value, x.Key)})
+			}
 		}
 	}
 	if e.opts.Spans && (r.Style != 0 || r.Link != nil) {
 		e.openSpan(f, s)
-	}
-	if r.Title != nil || len(r.Attrs) > 0 {
-		// A span that says nothing, for the element's text: the builder
-		// keeps where it starts, and Settle drops it from the block.
-		f.textH, f.textOn = s.b.Open(gofastcore.Span{}), true
 	}
 	e.extras(f, r)
 }
@@ -1520,10 +1535,10 @@ func (e *Engine) common(f *frame, el *xmlread.Element) {
 		}
 		if v, ok := e.resolve(f, x.Value, x.Key, use); ok && v != "" {
 			if container {
-				f.firstSet = append(f.firstSet, kv{x.Key, v})
+				f.firstSet = append(f.firstSet, kv{x.Key, v, ""})
 				e.wait(f, x.Value, v, el)
 			} else {
-				f.own = append(f.own, kv{x.Key, v})
+				f.own = append(f.own, kv{x.Key, v, ""})
 			}
 		}
 	}
@@ -2285,40 +2300,68 @@ func (e *Engine) endInline(f *frame, end int64) {
 		s.b.Close(f.spanH)
 		f.spanOn = false
 	}
-	text := ""
-	if f.textOn {
-		text = string(s.b.OpenText(f.textH))
-		s.b.Close(f.textH)
-		f.textOn = false
+	// A link with no text of its own (DocBook's xref, whose text a
+	// processor makes from its target) has its address nowhere else.
+	t := s.b.Text()
+	own := t[min(f.textAt, len(t)):]
+	empty := f.href != "" && len(bytes.TrimSpace(own)) == 0
+	if f.title == "" && len(f.own) == 0 && !empty {
+		if len(f.lits) > 0 {
+			e.literalRecord(f, string(own), end)
+		}
+		return
 	}
-	if f.title != "" || len(f.own) > 0 {
-		// What a link has besides its address: a record in the stored
-		// part (S6: core's Span has no field for it). Its text is the
-		// link's own text (its address when it has none); the title is an
-		// attr of its own.
-		// The element's name, cut and cleaned as in a path: the scanner
-		// takes a name with any character but markup.
-		name := generic.CleanName(generic.CutString(f.qname, generic.MaxNameBytes), &e.scratch)
-		attrs := map[string]string{gofastcore.AttrStored: gofastcore.StoredCustomProperty, gofastcore.AttrName: name}
-		if f.title != "" {
-			attrs[AttrTitle] = f.title
+	// What an inline element says besides its text and its address (a
+	// link's title, the attributes its rule keeps): an attribute note
+	// each, after the block it stands in as other attribute notes are,
+	// naming the attribute; a link's address is a link span over the
+	// note's text, with Options.Spans. It is the shape go-fast-html and
+	// go-fast-odf give the areas of an image map. The literal values the
+	// rule gives are no text of the file: they are Attrs of these notes.
+	loc := gofastcore.Location{Offset: f.start, Length: max(end-f.start, 0)}
+	note := func(text, attr string) {
+		b := gofastcore.Block{Kind: gofastcore.KindNote, Text: text, Loc: loc,
+			Attrs: map[string]string{gofastcore.AttrNoteType: gofastcore.NoteAttribute, generic.AttrAttribute: attr}}
+		for _, x := range f.lits {
+			b.Attrs[x.k] = x.v
 		}
-		text = e.clean(text)
-		if text == "" {
-			text = f.href
+		if f.href != "" && e.opts.Spans {
+			b.Spans = []gofastcore.Span{{Start: 0, End: len(text), Href: f.href}}
 		}
-		if text == "" {
-			return
+		if len(s.after) < generic.MaxPendingBlocks {
+			s.after = append(s.after, b)
+		} else {
+			e.NotesCut++
 		}
-		if f.href != "" {
-			attrs[AttrHref] = f.href
-		}
-		for _, x := range f.own {
-			attrs[x.k] = x.v
-		}
-		e.addStored(gofastcore.Block{Kind: gofastcore.KindNote, Text: text, Attrs: attrs,
-			Loc: gofastcore.Location{Offset: f.start, Length: max(end-f.start, 0)}})
 	}
+	if empty {
+		note(f.href, source(f.rule.Link, "href"))
+	}
+	if f.title != "" {
+		note(f.title, source(f.rule.Title, "title"))
+	}
+	for _, x := range f.own {
+		note(x.v, x.src)
+	}
+}
+
+// literalRecord keeps what the literal values of an inline's rule say of
+// its text, when the inline has no attribute text to give as notes (TEI's
+// sic and corr, a page number written in a paragraph): a record in the
+// stored part, a note whose text is the element's text, with the values
+// in its Attrs and the element's name, as before.
+func (e *Engine) literalRecord(f *frame, text string, end int64) {
+	text = e.clean(text)
+	if text == "" {
+		return
+	}
+	name := generic.CleanName(generic.CutString(f.qname, generic.MaxNameBytes), &e.scratch)
+	attrs := map[string]string{gofastcore.AttrStored: gofastcore.StoredCustomProperty, gofastcore.AttrName: name}
+	for _, x := range f.lits {
+		attrs[x.k] = x.v
+	}
+	e.addStored(gofastcore.Block{Kind: gofastcore.KindNote, Text: text, Attrs: attrs,
+		Loc: gofastcore.Location{Offset: f.start, Length: max(end-f.start, 0)}})
 }
 
 // lineBreak writes a line break into a sink's text: one the markup
@@ -2417,13 +2460,13 @@ func (e *Engine) fill(o *frame, s *slot, v string) {
 		if o.ref.ok() {
 			e.patch(o.ref, s.key, v)
 		} else {
-			o.own = append(o.own, kv{s.key, v})
+			o.own = append(o.own, kv{s.key, v, source(s.v, s.key)})
 		}
 	case useFirst:
 		if o.first.ok() {
 			e.patch(o.first, s.key, v)
 		} else {
-			o.firstSet = append(o.firstSet, kv{s.key, v})
+			o.firstSet = append(o.firstSet, kv{s.key, v, ""})
 		}
 	case useMark:
 		// Blocks made inside the owner already, then those to come.

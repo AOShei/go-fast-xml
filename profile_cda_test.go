@@ -47,6 +47,7 @@ heading2:Problems
 paragraph:Known asthma, see table1.
 caption:Active
 list_item1(1.):Asthma
+note:prob1
 list_item1(2.):Hay fever
 caption:Labs
 table:
@@ -68,6 +69,7 @@ heading # anchor_parent=sec-1
 paragraph #par-1 cda.part=narrative
 caption # anchor_parent=lst-1 cda.part=narrative
 list_item #it-1 cda.part=narrative
+note # anchor_parent=it-1 attribute=ID cda.part=narrative type=attribute
 list_item # anchor_parent=lst-1 cda.part=narrative
 caption # anchor_parent=tab-1 cda.part=narrative
 table #tab-1 cda.border=1 cda.part=narrative
@@ -81,24 +83,19 @@ heading # anchor_parent=sec-1
 paragraph # anchor_parent=sec-1 cda.part=narrative element=ClinicalDocument/component/structuredBody/component/section/component/section/text
 `)
 	bs := blocks(doc)
-	if tb := bs[12].Table; tb == nil || tb.HeaderRows != 1 || tb.Rows[1][1] != "80%" {
-		t.Errorf("table %+v", bs[12].Table)
+	if tb := bs[13].Table; tb == nil || tb.HeaderRows != 1 || tb.Rows[1][1] != "80%" {
+		t.Errorf("table %+v", bs[13].Table)
 	}
 	if sp := bs[7].Spans; len(sp) != 3 || sp[1].Href != "#tab-1" || sp[2].Href != "fn-1" {
 		t.Errorf("spans %+v", sp)
 	}
-	if bs[14].Image == nil || bs[14].Image.ID != "img-1" {
-		t.Errorf("image %+v", bs[14].Image)
+	if bs[15].Image == nil || bs[15].Image.ID != "img-1" {
+		t.Errorf("image %+v", bs[15].Image)
 	}
-	st := doc.Parts[len(doc.Parts)-1]
-	found := false
-	for _, b := range st.Blocks {
-		if b.Attrs["cda.id"] == "prob1" && b.Text == "Asthma" {
-			found = true
-		}
-	}
-	if !found {
-		t.Errorf("content ID record missing: %s", dump(doc))
+	// The ID a content element's rule keeps is an attribute note after
+	// the item it stands in.
+	if n := bs[10]; n.Kind != gofastcore.KindNote || n.Text != "prob1" || n.Attrs[AttrAttribute] != "ID" || len(n.Spans) != 0 {
+		t.Errorf("content ID note: %+v", n)
 	}
 }
 

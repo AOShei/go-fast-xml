@@ -26,12 +26,18 @@ heading1 anchor_parent=ex.2012.0001: Harbour reopens after storm
 heading2 #sub: Ships wait at anchor
 paragraph anchor_parent=ex.2012.0001 nitf.field=note nitf.noteclass=editorsnote: Corrects the date.
 paragraph anchor_parent=ex.2012.0001 nitf.field=byline: By Ann Writer Harbour reporter
+note anchor_parent=ex.2012.0001 attribute=idsrc type=attribute: ex
+note anchor_parent=ex.2012.0001 attribute=value type=attribute: p1
 paragraph anchor_parent=ex.2012.0001 nitf.field=distributor: Example Wire
 paragraph anchor_parent=ex.2012.0001 nitf.field=dateline: Portsmouth, Oct. 1
+note anchor_parent=ex.2012.0001 attribute=norm type=attribute: 20121001
 paragraph anchor_parent=ex.2012.0001 nitf.field=rights: Example Wire
 paragraph anchor_parent=ex.2012.0001 nitf.field=abstract: The harbour opened at dawn.
 paragraph anchor_parent=ex.2012.0001 nitf.lede=true: The harbour board reopened the port on Monday.
 Fees rose to 10 pounds.
+note anchor_parent=ex.2012.0001 attribute=value type=attribute: hb
+note anchor_parent=ex.2012.0001 attribute=norm type=attribute: 2012-10-01
+note anchor_parent=ex.2012.0001 attribute=unit type=attribute: GBP
 image anchor_parent=ex.2012.0001 mime-type=image/jpeg nitf.media_type=image: The harbour at dawn
 caption anchor_parent=ex.2012.0001 nitf.media_type=image: The harbour at dawn.
 paragraph anchor_parent=ex.2012.0001 nitf.field=media-producer nitf.media_type=image: A. Photographer
@@ -51,8 +57,3 @@ table anchor_parent=ex.2012.0001
 paragraph anchor_parent=ex.2012.0001: Text ends.
 footnote #f1: A note.
 paragraph anchor_parent=ex.2012.0001 nitf.field=tagline: Ann Writer reported from Portsmouth.
-note idsrc=ex name=person stored=custom_property value=p1: Ann Writer
-note name=story.date norm=20121001 stored=custom_property: Oct. 1
-note name=org stored=custom_property value=hb: harbour board
-note name=chron norm=2012-10-01 stored=custom_property: Monday
-note name=money stored=custom_property unit=GBP: 10 pounds

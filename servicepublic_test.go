@@ -150,7 +150,7 @@ func TestServicePublicDecisions(t *testing.T) {
 			return fmt.Sprintf("metadata %+v", m)
 		}
 		got := brief(blocks(doc))
-		want := "heading1:Titre de la fiche\nheading2:Chapitre un\nparagraph(A noter):Voir ceci.\nheading3:Cas A\nparagraph:Dans le cas A.\nlist_item1:Code civil\n"
+		want := "heading1:Titre de la fiche\nheading2:Chapitre un\nparagraph(A noter):Voir ceci.\nnote:Particuliers\nnote:Autre fiche\nnote:Fiche\nheading3:Cas A\nparagraph:Dans le cas A.\nlist_item1:Code civil\n"
 		if got != want {
 			return "blocks:\n" + got
 		}
@@ -158,15 +158,22 @@ func TestServicePublicDecisions(t *testing.T) {
 		if bs[2].Attrs["sp.box"] != "ANoter" || bs[2].Attrs[AttrAnchorParent] != "C1" || bs[2].Spans[0].Href != "F2" {
 			return fmt.Sprintf("box %+v", bs[2])
 		}
-		if bs[3].Attrs["sp.condition"] != "estVrai(var=T1)" || bs[4].Attrs["sp.case_group"] != "radio" || bs[3].Attrs["sp.title_plain"] != "" {
-			return fmt.Sprintf("case %+v", bs[3].Attrs)
+		if bs[6].Attrs["sp.condition"] != "estVrai(var=T1)" || bs[7].Attrs["sp.case_group"] != "radio" || bs[6].Attrs["sp.title_plain"] != "" {
+			return fmt.Sprintf("case %+v", bs[6].Attrs)
 		}
-		if bs[5].Attrs["sp.group"] != "Reference" || bs[5].Loc.Anchor != "R1" || bs[5].Attrs["sp.url"] != "https://legifrance.example" {
-			return fmt.Sprintf("reference %+v", bs[5])
+		if bs[8].Attrs["sp.group"] != "Reference" || bs[8].Loc.Anchor != "R1" || bs[8].Attrs["sp.url"] != "https://legifrance.example" {
+			return fmt.Sprintf("reference %+v", bs[8])
 		}
-		st := doc.Parts[len(doc.Parts)-1]
-		if r := st.Blocks[0]; st.Kind != gofastcore.PartStored || r.Text != "ceci" || r.Attrs["sp.comment"] != "Autre fiche" ||
-			r.Attrs["sp.audience"] != "Particuliers" || r.Attrs[gofastcore.AttrNoteType] != "" || r.Attrs[AttrAttribute] != "" {
+		// The link's attributes: an attribute note each after its
+		// paragraph, naming the attribute, the address a link span.
+		for i, want := range [][2]string{{"Particuliers", "audience"}, {"Autre fiche", "commentaireLien"}, {"Fiche", "type"}} {
+			n := bs[3+i]
+			if n.Text != want[0] || n.Attrs[gofastcore.AttrNoteType] != gofastcore.NoteAttribute || n.Attrs[AttrAttribute] != want[1] ||
+				len(n.Spans) != 1 || n.Spans[0].Href != "F2" {
+				return fmt.Sprintf("note %d %+v", i, n)
+			}
+		}
+		if st := doc.Parts[len(doc.Parts)-1]; st.Kind == gofastcore.PartStored {
 			return "stored " + dump(doc)
 		}
 		if bad := citeCheck([]byte(spSample), doc); bad != "" {

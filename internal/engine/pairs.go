@@ -133,7 +133,7 @@ func (e *Engine) pairAttrs(f *frame, el *xmlread.Element) {
 			continue
 		}
 		n := generic.CleanName(generic.CutString(a.Local, generic.MaxNameBytes), &e.scratch)
-		f.pairAttrs = append(f.pairAttrs, kv{f.pairName + "/@" + n, v})
+		f.pairAttrs = append(f.pairAttrs, kv{f.pairName + "/@" + n, v, ""})
 	}
 }
 

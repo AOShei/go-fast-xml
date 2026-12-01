@@ -201,7 +201,7 @@ func TestFuzzProfileSeed(t *testing.T) {
 		`<part><pn>P2</pn><p>in part</p></part><fn><lab>1</lab><p>fn</p></fn><code>x  y</code></r>`
 	doc := extractWith(t, fuzzProfile, src, &gofastcore.Options{Spans: true})
 	got := brief(blocks(doc))
-	want := "heading1:T\nheading3:H\nparagraph(1.):P b a\nlist_item1(1.):one\nparagraph:p\nlist_item2:two\nquote1(L):Q\ntable:\nimage:A\nparagraph:http://x\nnote:note\nparagraph:hid\nparagraph~:strayunmappedin\nnote~:1\nparagraph:in part\nfootnote(1):fn\ncode:x  y\n"
+	want := "heading1:T\nheading3:H\nparagraph(1.):P b a\nnote:T\nnote:x\nlist_item1(1.):one\nparagraph:p\nlist_item2:two\nquote1(L):Q\ntable:\nimage:A\nparagraph:http://x\nnote:note\nparagraph:hid\nparagraph~:strayunmappedin\nnote~:1\nparagraph:in part\nfootnote(1):fn\ncode:x  y\n"
 	if got != want {
 		t.Errorf("blocks:\n%s\nwant:\n%s", got, want)
 	}

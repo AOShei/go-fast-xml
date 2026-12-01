@@ -385,19 +385,29 @@ func TestProfileLinksImagesValues(t *testing.T) {
 		`<Image LienPublication="I1"><Legende>Cap</Legende><TexteDeRemplacement>Alt text</TexteDeRemplacement></Image>` +
 		`<RessourceWeb URL="https://x.example"/><hidden h="yes"><p>Hid</p></hidden><data>raw</data></doc>`
 	doc := extractWith(t, prof, src, &gofastcore.Options{Spans: true})
-	wantBrief(t, doc, "paragraph:See this.\nimage:Alt text\ncaption:Cap\nparagraph:https://x.example\nparagraph:Hid\n")
+	wantBrief(t, doc, "paragraph:See this.\nnote:Title of F1\nnote:Fiche\nimage:Alt text\ncaption:Cap\nparagraph:https://x.example\nparagraph:Hid\n")
 	bs := blocks(doc)
-	if bs[0].Spans[0].Href != "F1" || bs[1].Image.ID != "I1" || bs[3].Attrs[AttrAttribute] != "URL" || bs[4].Display != gofastcore.DisplayHidden {
+	if bs[0].Spans[0].Href != "F1" || bs[3].Image.ID != "I1" || bs[5].Attrs[AttrAttribute] != "URL" || bs[6].Display != gofastcore.DisplayHidden {
 		t.Errorf("blocks %s", dump(doc))
 	}
+	// The link's title and the attribute its rule keeps are attribute
+	// notes after the paragraph, naming the attribute, each with the
+	// link's address as a link span over its text.
+	for i, want := range [][2]string{{"Title of F1", "commentaireLien"}, {"Fiche", "type"}} {
+		n := bs[1+i]
+		if n.Kind != gofastcore.KindNote || n.Text != want[0] || n.Attrs[gofastcore.AttrNoteType] != gofastcore.NoteAttribute ||
+			n.Attrs[AttrAttribute] != want[1] || len(n.Spans) != 1 || n.Spans[0].Href != "F1" || n.Spans[0].End != len(want[0]) {
+			t.Errorf("note %d: %+v", i, n)
+		}
+	}
 	st := doc.Parts[len(doc.Parts)-1]
-	if st.Kind != gofastcore.PartStored || len(st.Blocks) != 2 {
+	if st.Kind != gofastcore.PartStored || len(st.Blocks) != 1 || st.Blocks[0].Text != "raw" || st.Blocks[0].Attrs["stored"] != "custom_xml" {
 		t.Fatalf("stored part %s", dump(doc))
 	}
-	rec := st.Blocks[0]
-	if rec.Text != "this" || rec.Attrs["title"] != "Title of F1" || rec.Attrs["href"] != "F1" || rec.Attrs["sp.type"] != "Fiche" || rec.Attrs[gofastcore.AttrNoteType] != "" ||
-		rec.Attrs[gofastcore.AttrStored] != gofastcore.StoredCustomProperty || st.Blocks[1].Text != "raw" || st.Blocks[1].Attrs["stored"] != "custom_xml" {
-		t.Errorf("stored %s", dump(doc))
+	// Without Options.Spans the notes are there, without the link.
+	doc = extractWith(t, prof, src, nil)
+	if bs := blocks(doc); len(bs[1].Spans) != 0 || bs[1].Text != "Title of F1" {
+		t.Errorf("without spans: %+v", bs[1])
 	}
 	if doc.Parts[0].Warnings != nil {
 		t.Errorf("warnings %v", doc.Parts[0].Warnings)
