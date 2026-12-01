@@ -40,12 +40,15 @@
   every 4 MiB; the output is the same 1,826,091 blocks). `TestLargeStream`
   (200 MiB of small elements): peak heap 10 MiB before, 8 MiB after.
 
-- **Pins go-fast-core v0.1.33** (was v0.1.31). Of v0.1.32 and v0.1.33,
-  `ExternalReferenceMessage` bears on this library (below). `fieldcode`
-  reads Word fields; rules 8 and 9 were met in v0.6.3; `Image.Href` and
-  rule 10 (a picture before its text in one frame or shape) are not
-  taken up in this change; a table's header rows could already be all
-  its rows (`HeaderRows` is at most the number of rows).
+- **Pins go-fast-core v0.1.34** (was v0.1.31). Of v0.1.32 to v0.1.34,
+  `ExternalReferenceMessage`, `UnreadContentMessage` and `Image.Href`
+  bear on this library (below). `fieldcode` reads Word fields; rules 8
+  and 9 were met in v0.6.3; rule 10 (a picture before its text in one
+  frame or shape) is for frames that no profile reads as such; a table's
+  header rows could already be all its rows (`HeaderRows` is at most the
+  number of rows). v0.1.34's `charset` decodes GB18030 as the Encoding
+  Standard does at 20 two-byte pairs, and the DOS code pages 437 and 850
+  by their labels (`ibm437`, `cp850`, ...).
 - **`input.external_reference` is worded by core's
   `ExternalReferenceMessage`**, as in every go-fast library, still one
   warning for each kind with its count: "1 reference to a file or

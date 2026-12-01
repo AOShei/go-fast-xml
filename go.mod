@@ -2,6 +2,6 @@ module github.com/AOShei/go-fast-xml
 
 go 1.25.0
 
-require github.com/AOShei/go-fast-core v0.1.33
+require github.com/AOShei/go-fast-core v0.1.34
 
 require github.com/AOShei/go-fast-html v0.4.4
