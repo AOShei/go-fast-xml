@@ -647,7 +647,7 @@ var styles = map[string]gofastcore.Style{
 	"subscript": gofastcore.StyleSub, "code": gofastcore.StyleCode,
 }
 
-var fields = []string{"title", "author", "created", "modified", "language", "keyword", "subject", "description", "extra"}
+var fields = []string{"title", "author", "created", "modified", "language", "keyword", "subject", "description", "application", "extra"}
 
 func compileRule(raw json.RawMessage, i int, f *fileJSON, builtin bool) (*Rule, error) {
 	var m map[string]json.RawMessage

@@ -2849,6 +2849,13 @@ func (e *Engine) metadata(f *frame, v string, end int64) {
 		}
 	case "description":
 		e.setExtra("description", v, r.Join)
+	case "application":
+		// The program that made the file is metadata only (core v0.2.0).
+		if m.Application == "" {
+			m.Application = v
+		} else {
+			e.setExtra("application", v, r.Join)
+		}
 	case "extra":
 		e.setExtra(r.Key, v, r.Join)
 	}

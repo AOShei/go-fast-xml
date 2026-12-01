@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- **Pins go-fast-core v0.2.0** (schema 0.3). What it changes here:
+  - The stored kind `generator` is gone: the program that made a file is
+    metadata only. The TEI profile stored `encodingDesc/appInfo` as
+    `generator`; each `appInfo/application` now fills
+    `Metadata.Application` (the first; the others in
+    `Extra["application"]`), through a new metadata field `application`
+    a profile may name, and its `ident`, `version` and date attributes
+    (TEI's att.datable), which were attribute notes in the body, `Extra`
+    `tei.application_ident`, `tei.application_version` and
+    `tei.application_when`, `_not_before`, `_not_after`, `_from`, `_to`.
+  - `ExtractChild`'s depth limit raises `limit.exceeded` on the child's
+    stub, not `child.not_extracted`: a stub with no parts and that
+    warning is now taken for a child not extracted, and its content
+    stays in the body as before.
+  - `blocktext.Cut` and `CutPoint` are removed; this library no longer
+    called them.
 - **`MaxBlockBytes` is removed**: no block is cut by size (below), and
   the bound it named on cells, values and labels is `MaxCellBytes`. It
   was kept deprecated at first; v0.7.0 is a minor release that may

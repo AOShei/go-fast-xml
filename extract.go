@@ -456,6 +456,9 @@ func mergeMetadata(dst, src *gofastcore.Metadata) {
 	if src.Language != "" {
 		dst.Language = src.Language
 	}
+	if src.Application != "" {
+		dst.Application = src.Application
+	}
 	if !src.Created.IsZero() {
 		dst.Created = src.Created
 	}
@@ -556,13 +559,18 @@ func sourceOffsets(parts []*gofastcore.Part, locs []engine.ChildLoc, dec *xmlenc
 }
 
 // childExtracted reports whether ExtractChild extracted the document, or
-// returned the stub of one it did not.
+// returned the stub of one it did not: a stub has no parts and says why,
+// the depth limit with limit.exceeded (core v0.2.0).
 func childExtracted(c *gofastcore.Document) bool {
 	for _, w := range c.Warnings {
 		switch w.Code {
 		case gofastcore.WarnChildNotExtracted, gofastcore.WarnChildUnsupported,
 			gofastcore.WarnChildEncrypted, gofastcore.WarnChildFailed:
 			return false
+		case gofastcore.WarnLimitExceeded:
+			if len(c.Parts) == 0 {
+				return false
+			}
 		}
 	}
 	return true

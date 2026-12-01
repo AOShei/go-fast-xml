@@ -235,7 +235,8 @@ func TestDocumentDepthLimit(t *testing.T) {
 	opts := &gofastcore.Options{Depth: 2, Limits: gofastcore.Limits{MaxDepth: 2}}
 	doc := docExtract(t, src, &got, nil, opts)
 	wantBrief(t, doc, "heading1:T\nparagraph:<p>Hi</p>\n")
-	if len(got) != 0 || len(doc.Children) != 1 || !docHas(doc.Children[0], gofastcore.WarnChildNotExtracted) {
+	// The depth limit is a cut: limit.exceeded on the stub (core v0.2.0).
+	if len(got) != 0 || len(doc.Children) != 1 || !docHas(doc.Children[0], gofastcore.WarnLimitExceeded) {
 		t.Errorf("handed %q, children %d", got, len(doc.Children))
 	}
 }
