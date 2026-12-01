@@ -449,3 +449,46 @@ func TestProfileLateAnchor(t *testing.T) {
 		t.Errorf("saw %d of %d blocks: %+v", seen, len(want), blocks(doc))
 	}
 }
+
+// TestImageHref: an image block that stands inside a link element links
+// where the element does (core's Image.Href), whatever Options.Spans
+// says; one outside a link has none; the address is charged to the text
+// budget as a span's.
+func TestImageHref(t *testing.T) {
+	prof := head("imghref", `{"root": "doc"}`) + `"rules": [
+		{"match": "p", "as": "block", "kind": "paragraph"},
+		{"match": "a", "as": "inline", "link": {"attr": "href"}},
+		{"match": "img", "as": "image", "id": {"attr": "src"}, "alt": {"attr": "alt"}}]}`
+	src := `<doc><p>See <a href="https://example.com/a">the <img src="a.png" alt="A"/></a> and <img src="b.png"/>.</p>` +
+		`<p><a href="#here"><img src="c.png"/></a></p></doc>`
+	for _, spans := range []bool{false, true} {
+		doc := extractWith(t, prof, src, &gofastcore.Options{Spans: spans})
+		var got []string
+		for _, b := range blocks(doc) {
+			if b.Kind == gofastcore.KindImage {
+				got = append(got, b.Image.ID+"="+b.Image.Href)
+			}
+		}
+		if want := "a.png=https://example.com/a b.png= c.png=#here"; strings.Join(got, " ") != want {
+			t.Errorf("spans %v: %q, want %q", spans, strings.Join(got, " "), want)
+		}
+	}
+	// Charged to the budget: 100 images with 4,000-byte addresses do not
+	// fit in 64 KiB, where 100 without them would.
+	var b strings.Builder
+	b.WriteString("<doc>")
+	for range 100 {
+		b.WriteString(`<p><a href="https://example.com/` + strings.Repeat("x", 4000) + `"><img src="i.png"/></a></p>`)
+	}
+	b.WriteString("</doc>")
+	doc := extractWith(t, prof, b.String(), &gofastcore.Options{Limits: gofastcore.Limits{MaxTextBytes: 64 << 10}})
+	n := 0
+	for _, bl := range blocks(doc) {
+		if bl.Kind == gofastcore.KindImage {
+			n++
+		}
+	}
+	if n == 0 || n > 16 {
+		t.Errorf("%d images under a 64 KiB budget", n)
+	}
+}

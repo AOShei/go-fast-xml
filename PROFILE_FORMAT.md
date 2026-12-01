@@ -105,7 +105,7 @@ in no namespace. The prefix `xml` is predefined.
 | `inline` | Text that stays inside its block | `style`: `bold`, `italic`, `superscript`, `subscript`, `code`; `link`: a value source for the address; `title` and `attrs` **(added)**; `space` **(added)**; `value` **(added)** |
 | `break` **(added)** | A line break written as an element (`br`, `lb`, `eol`): a `\n` in the block it stands in | |
 | `label` | Its text becomes the `Marker` of the block it belongs to (the parent block, or the next block in the same container) | |
-| `image` | An image block | `id` (value source for the address or identifier), `alt` (value source) |
+| `image` | An image block. Inside an `inline` element with a `link` (in the same block), the image is itself a link: `Image.Href` is that address, whatever `Options.Spans` says, and it counts against the text budget as a span's address does | `id` (value source for the address or identifier), `alt` (value source) |
 | `note` | A `note` block | `type`: one of core's note types; `value` **(added)** |
 | `metadata` | A metadata value; makes no block | `field`: `title`, `author`, `created`, `modified`, `language`, `keyword`, `subject`, `description`, or `extra` with `key`; `value` (value source, default the element's text); `also_heading`: a level, to also emit the title as a heading where it stands; `join` **(added)** |
 | `part` | Starts a new part | `kind`: `body` or `chapter`; `name` (value source) |

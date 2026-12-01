@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **`Image.Href`** (core v0.1.33): an image block that stands inside an
+  element with a `link` rule (NITF and Akoma Ntoso `a` around an `img`, a
+  profile's own) links where that element does, whatever `Options.Spans`
+  says, as in every go-fast library (Andrew's decision D5). The address
+  is charged to the text budget as a span's is.
 - **`input.unread_content` is worded by core's `UnreadContentMessage`**,
   as in every go-fast library: "2 processing instructions (not read as
   text)", where this library wrote "2 processing instructions, not read
@@ -50,7 +55,7 @@
   `ExternalReferenceMessage`, `UnreadContentMessage` and `Image.Href`
   bear on this library (below). `fieldcode` reads Word fields; rules 8
   and 9 were met in v0.6.3; rule 10 (a picture before its text in one
-  frame or shape) is for frames that no profile reads as such; a table's
+  frame or shape) is not taken up here; a table's
   header rows could already be all its rows (`HeaderRows` is at most the
   number of rows). v0.1.34's `charset` decodes GB18030 as the Encoding
   Standard does at 20 two-byte pairs, and the DOS code pages 437 and 850
