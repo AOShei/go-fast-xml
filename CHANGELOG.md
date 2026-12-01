@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Severities as core v0.2.0 states them:** `part.no_text` is info
+  (nothing is missing from the output; it was warning, as in go-fast-html
+  and go-fast-odf, which change too); `xml.unmapped_attributes` and
+  `xml.skipped_elements` are warning, where they were info: the values
+  of unread attributes, and skipped elements, are left out of the
+  output, and content left out is never info.
 - **The cuts of the XML scanner's bounds are one `limit.exceeded`
   worded by core's `xmlscan.Stats.CutMessage`** ("bounds of the XML
   scanner reached: 99488 elements nested too deep read as part of their

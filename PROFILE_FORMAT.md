@@ -111,7 +111,7 @@ in no namespace. The prefix `xml` is predefined.
 | `part` | Starts a new part | `kind`: `body` or `chapter`; `name` (value source) |
 | `stored` | The element's text goes to the stored part | `kind`: one of core's stored kinds |
 | `transparent` | The element means nothing itself; its children are read by their own rules | |
-| `skip` | Left out, counted in the info warning `xml.skipped_elements`. Refused in built-in profiles | |
+| `skip` | Left out, counted in the warning `xml.skipped_elements`. Refused in built-in profiles | |
 | `document` **(added)** | The element's content is an embedded document, handed to `Options.ExtractChild` and appended to `Document.Children` (below) | `media_type`; `when` |
 
 A `document` rule's `media_type` is `"text/html"` or
@@ -214,7 +214,7 @@ element so far) as well as those to come.
   counts). Attributes of **mapped** elements are not turned into notes:
   the profile says which matter (`attrs`, `mark`, `anchor`, value
   sources). Attributes of a mapped element that no rule reads are counted
-  by name in `xml.unmapped_attributes` (info); their values are not in the
+  by name in `xml.unmapped_attributes` (warning); their values are not in the
   output.
 - A `block` inside a `cell` or `item` does not become a block of its own:
   paragraphs in a cell are joined with `\n`, a list in a cell is written

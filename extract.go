@@ -762,6 +762,6 @@ func partWarnings(part *gofastcore.Part, g interface{ Counts() int }, out *gener
 		part.Warn(gofastcore.SeverityError, gofastcore.WarnPartFailed, fmt.Sprintf("reading stopped: %v", runErr))
 	}
 	if len(part.Blocks) == 0 {
-		part.Warn(gofastcore.SeverityWarning, gofastcore.WarnPartNoText, "no text")
+		part.Warn(gofastcore.SeverityInfo, gofastcore.WarnPartNoText, "no text")
 	}
 }

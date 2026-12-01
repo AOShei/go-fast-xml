@@ -320,11 +320,11 @@ Processing instructions other than the XML declaration and `xml-stylesheet` are 
 | `xml.charset_unsupported` | warning | document | `Extractor.Charset` names no encoding decoded here; it was ignored (`the encoding "x" was given with the input and is not decoded; it was ignored`), as go-fast-html words its own |
 | `xml.entities_assumed` | info | part | undeclared entities read as the HTML 4 character entities of those names, with the count |
 | `xml.entity_undeclared` | warning | part | undeclared entities kept as written, with the count |
-| `part.no_text` | warning | part | the document has no block |
+| `part.no_text` | info | part | the document has no block (nothing is missing from the output) |
 | `part.failed` | error | part | reading stopped on an I/O error; what was read is kept |
 | `xml.unmapped_elements` | info | part | profile reading: elements with no rule read generically, names with counts |
-| `xml.unmapped_attributes` | info | part | profile reading: attributes of mapped elements no rule reads, names with counts |
-| `xml.skipped_elements` | info | part | profile reading: elements left out by a user profile's `skip` rules |
+| `xml.unmapped_attributes` | warning | part | profile reading: attributes of mapped elements no rule reads, names with counts |
+| `xml.skipped_elements` | warning | part | profile reading: elements left out by a user profile's `skip` rules |
 | `structure.heading_level_clamped` | info | part | profile reading: headings nested deeper than 6 have level 6 and their level in `Attrs["level"]` |
 
 Part warnings are on the last part. `DraftProfile` returns its own warnings in `Draft.Warnings`: `input.external_reference` (warning; schema parts not read because they are not on disk, counted and worded by `ExternalReferenceMessage`) and `limit.exceeded` (error; a bound on schema reading cut the draft). No other code is raised.

@@ -41,16 +41,17 @@ func LoadProfile(r io.Reader) (*Profile, error) {
 // ProfileNone is the name that forces generic reading.
 const ProfileNone = "none"
 
-// Warning codes of profile reading (all info).
+// Warning codes of profile reading.
 const (
-	// WarnUnmappedElements: elements the profile has no rule for were read
-	// generically; the message names them with counts.
+	// WarnUnmappedElements (info): elements the profile has no rule for
+	// were read generically; the message names them with counts.
 	WarnUnmappedElements = engine.WarnUnmappedElements
-	// WarnUnmappedAttributes: attributes of elements the profile maps that
-	// no rule reads; the message names them (element@attribute) with
-	// counts. Their values are not in the output.
+	// WarnUnmappedAttributes (warning): attributes of elements the
+	// profile maps that no rule reads; the message names them
+	// (element@attribute) with counts. Their values are not in the output.
 	WarnUnmappedAttributes = engine.WarnUnmappedAttributes
-	// WarnSkippedElements: elements a user profile's skip rules left out.
+	// WarnSkippedElements (warning): elements a user profile's skip rules
+	// left out.
 	WarnSkippedElements = engine.WarnSkipped
 )
 
