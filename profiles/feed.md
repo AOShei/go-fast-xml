@@ -26,7 +26,8 @@ built-in profile's selector names these roots.
 | `channel/pubDate` | `Metadata.Created`, same rule |
 | `channel/category`, `itunes:category@text`, Atom `category@term` | `Metadata.Keywords` |
 | `dc:creator`, `itunes:author`, `googleplay:author`, Atom `author/name` | `Metadata.Authors` |
-| `link`, `generator` (+ Atom `@uri`, `@version`), `copyright`, `dc:rights`, Atom `rights`, `managingEditor`, `webMaster`, `docs`, `ttl`, `dc:publisher`, `dc:source`, `sy:update*`, `itunes:keywords`, `explicit`, `type`, `new-feed-url`, `owner/name`, `owner/email`, Atom `id`, `icon`, `logo`, `contributor/name`, `author/uri`, `author/email` | `Metadata.Extra` under `feed.*` keys (as written) |
+| `generator` | `Metadata.Application`, the program that made the feed (core: metadata only); Atom's `@uri` and `@version` in `Extra` `feed.generator_uri` and `feed.generator_version` |
+| `link`, `copyright`, `dc:rights`, Atom `rights`, `managingEditor`, `webMaster`, `docs`, `ttl`, `dc:publisher`, `dc:source`, `sy:update*`, `itunes:keywords`, `explicit`, `type`, `new-feed-url`, `owner/name`, `owner/email`, Atom `id`, `icon`, `logo`, `contributor/name`, `author/uri`, `author/email` | `Metadata.Extra` under `feed.*` keys (as written) |
 | `image` (RSS) | an image block: id `url`, alt `title`, `Attrs` `feed.link`, `feed.width`, `feed.height`, `feed.description` |
 | `textInput` (RSS 2.0), `textinput` (RSS 0.91, 1.0) | a paragraph whose text is its `title`, `Attrs` `feed.field=textInput`, `feed.description`, `feed.name`, `feed.link`; anchor `rdf:about` |
 | `itunes:image@href`, `media:thumbnail@url` | image blocks |

@@ -361,3 +361,23 @@ func sorted(m map[string]int) string {
 	}
 	return b.String()
 }
+
+// TestFeedGenerator: the program that made a feed is Metadata.Application
+// (core v0.2.0: metadata only), RSS and Atom alike; Atom's uri and
+// version are Extra keys.
+func TestFeedGenerator(t *testing.T) {
+	for _, c := range []struct{ src, app, uri, version string }{
+		{`<rss version="2.0"><channel><title>T</title><generator>WordPress 6.4</generator></channel></rss>`, "WordPress 6.4", "", ""},
+		{`<feed xmlns="http://www.w3.org/2005/Atom"><title>T</title><generator uri="https://hugo.example/" version="0.1">Hugo</generator></feed>`,
+			"Hugo", "https://hugo.example/", "0.1"},
+	} {
+		doc, err := ExtractBytes(context.Background(), []byte(c.src), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		m := doc.Metadata
+		if m.Application != c.app || m.Extra["feed.generator"] != "" || m.Extra["feed.generator_uri"] != c.uri || m.Extra["feed.generator_version"] != c.version {
+			t.Errorf("%s: application %q, extra %v", c.src, m.Application, m.Extra)
+		}
+	}
+}

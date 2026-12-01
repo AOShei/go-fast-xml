@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **A feed's `generator` is `Metadata.Application`** (Andrew,
+  2026-12-01), as TEI's `appInfo/application` is: the program that made
+  the file is metadata (core v0.2.0). It was `Extra["feed.generator"]`;
+  Atom's `uri` and `version` stay `Extra` `feed.generator_uri` and
+  `feed.generator_version`.
 - **A link's title and the attributes an inline's rule keeps are
   attribute notes** (Andrew, 2026-12-01), no longer a record in the
   stored part under `custom_property`, which core v0.2.0 keeps for
