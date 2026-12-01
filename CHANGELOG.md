@@ -37,6 +37,15 @@
   bytes of input left unread", where this library wrote "the text budget
   (Limits.MaxTextBytes) was spent; ..."; the same for the decode budget
   and the embedded documents it leaves in the body.
+- Over the corpus with spans, JSON against main (9,300 dev, 3,077
+  held-out, 34 test files): every file says schema 0.3. The content is
+  the same in every file but one held-out TEI file, whose `appInfo` gives
+  `Metadata.Application` and three `Extra` keys where it gave a stored
+  `generator` block and three attribute notes. Warnings: 2,677 files'
+  `xml.unmapped_attributes` is warning (was info), 15 files'
+  `part.no_text` info (was warning), and 3 files' external references
+  are one warning where they were two. No corpus file reaches a scanner
+  bound, a budget, an unknown charset or both kinds of unmapped glyphs.
 - **Pins go-fast-core v0.2.0** (schema 0.3). What it changes here:
   - The stored kind `generator` is gone: the program that made a file is
     metadata only. The TEI profile stored `encodingDesc/appInfo` as
