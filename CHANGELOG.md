@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **`text.unmapped_glyphs` is one warning for the part** (core v0.2.0: a
+  shared code once per part, naming every kind): byte sequences not
+  valid in the encoding and character references to no character are
+  named in one message, where each had a warning.
 - **Severities as core v0.2.0 states them:** `part.no_text` is info
   (nothing is missing from the output; it was warning, as in go-fast-html
   and go-fast-odf, which change too); `xml.unmapped_attributes` and

@@ -394,10 +394,12 @@ func TestCharRefsReplaced(t *testing.T) {
 			t.Errorf("%s: text.control_characters_removed raised", c.name)
 		}
 	}
-	// Bytes not valid in the encoding keep their own warning beside it.
+	// Bytes not valid in the encoding are named beside them, in the one
+	// warning of the part (core v0.2.0: a shared code once per part).
 	doc := extract(t, "<?xml version=\"1.0\" encoding=\"UTF-8\"?><r><p>a\xffb&#0;</p></r>", nil)
-	if got := warnings(doc, gofastcore.WarnTextUnmappedGlyphs); len(got) != 2 {
-		t.Errorf("both kinds: %q, want two warnings", got)
+	want := "1 byte sequence is not valid UTF-8 and is read as U+FFFD; 1 character reference names no character (&#0;, a surrogate or a number past U+10FFFF) and is read as U+FFFD"
+	if got := warnings(doc, gofastcore.WarnTextUnmappedGlyphs); len(got) != 1 || got[0] != want {
+		t.Errorf("both kinds: %q, want %q", got, want)
 	}
 }
 

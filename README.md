@@ -311,7 +311,7 @@ Processing instructions other than the XML declaration and `xml-stylesheet` are 
 | Code | Severity | Where | What happened |
 |---|---|---|---|
 | `limit.exceeded` | error | part; document for `Limits.MaxParts` | a bound cut the output; the message says which and how much |
-| `text.unmapped_glyphs` | warning | part | byte sequences not valid in the encoding are read as U+FFFD; in a warning of its own, character references that name no character (`&#0;`, a surrogate, a number past U+10FFFF) are read as U+FFFD |
+| `text.unmapped_glyphs` | warning | part | byte sequences not valid in the encoding, and character references that name no character (`&#0;`, a surrogate, a number past U+10FFFF), are read as U+FFFD; one warning for the part names each with its count |
 | `text.control_characters_removed` | info | part | control characters other than tab and line feed were removed |
 | `text.encoding_detected` | warning | document | no encoding declared, not UTF-8; read in the encoding named |
 | `input.repaired` | warning | document | damaged markup read leniently, with the count |

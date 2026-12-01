@@ -724,11 +724,17 @@ func partWarnings(part *gofastcore.Part, g interface{ Counts() int }, out *gener
 			fmt.Sprintf("%s to entities the file does not declare kept in the text as written", plural(rep.Undeclared, "reference", "references")))
 	}
 	controls := g.Counts()
+	// One text.unmapped_glyphs for the part, naming each kind (core
+	// v0.2.0: a shared code once per part).
+	var unmapped []string
 	if n := stats.InvalidUTF8 + dec.Invalid(); n > 0 {
-		part.Warn(gofastcore.SeverityWarning, gofastcore.WarnTextUnmappedGlyphs, invalidMessage(n, encodingName(enc)))
+		unmapped = append(unmapped, invalidMessage(n, encodingName(enc)))
 	}
 	if n := rep.CharRefsReplaced; n > 0 {
-		part.Warn(gofastcore.SeverityWarning, gofastcore.WarnTextUnmappedGlyphs, replacedMessage(n))
+		unmapped = append(unmapped, replacedMessage(n))
+	}
+	if len(unmapped) > 0 {
+		part.Warn(gofastcore.SeverityWarning, gofastcore.WarnTextUnmappedGlyphs, strings.Join(unmapped, "; "))
 	}
 	if controls > 0 {
 		part.Warn(gofastcore.SeverityInfo, gofastcore.WarnTextControlCharactersRemoved,
