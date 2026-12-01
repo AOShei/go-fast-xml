@@ -33,6 +33,18 @@
     element stands in, as markup comments stay where they stand: the
     element is in that block, at the note's `Loc`, and the renderers
     leave stored data out wherever it is.
+  - Over the corpus with spans, JSON against main before #52 (cdbc420,
+    v0.2.0 pinned): 3,114 of 9,300 dev,
+    1,037 of 3,077 held-out and 5 of 34 test files change. A script
+    checked each `custom_property` record main gave (67,832 dev, 51,702
+    held-out, 12 test): every value is in the new notes (the address of
+    a link with text is its block's link span, as before). The bodies
+    gain 29,655 title notes in dev and 9,207 held-out (mostly
+    Service-Public's `commentaireLien`), and 102,452 `element_data`
+    notes in dev and 125,602 held-out. Markdown changes in 2,212 dev
+    files and 735 held-out, by the title notes only: 67,887 and 20,981
+    more lines; `element_data` is left out of it. 27 dev feeds and 11
+    held-out ones give `Metadata.Application`.
 - **Faster reading of names and rules** (P-10). The scanner's names are
   interned through a small cache of the names met last, one slot for
   each length and first byte, before the map; and a profile's rule for
