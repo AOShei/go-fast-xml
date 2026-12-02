@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Requires Go 1.26** (was 1.25), the oldest Go release still supported, as every module of the series now does (go-fast-core's README, Series conventions: the minimum follows Go's supported releases). CI tests Go 1.26 and the latest stable release.
 - **A part's blocks grow in fewer, larger steps.** A part that fills
   the room it was given (one block per 128 bytes of input, at most
   4,096) grew as Go's `append` grows a large array, by about a quarter
