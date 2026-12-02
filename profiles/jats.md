@@ -40,7 +40,7 @@ them); a reader that wants one body can ignore the parts.
 | `list` | list; ordered when `list-type` is `order`, `alpha-*` or `roman-*`; `label` of an item is its `Marker` |
 | `def-list`/`def-item` | list; the `term` is the item, the `def` paragraphs follow at the item's depth |
 | `disp-quote`, `verse-group` | quote |
-| `preformat`, `code` | code (`Attrs["language"]` from `code@language`) |
+| `preformat`, `code` | code (`Language` from `code@language`) |
 | `boxed-text`, `statement` | their blocks marked `jats.box`; `caption` a caption block |
 | `fig`, `fig-group` | `label` the `Marker` of the `caption` block (anchor = the fig's `id`); `graphic` an image block (id = `xlink:href`, alt from `alt-text`) |
 | `table-wrap` | `label` a caption block, `caption` a caption block (both anchored at the table-wrap's `id`), `table` (XHTML, `thead/tr` header rows, `colspan`/`rowspan`) a table; `oasis:table` read as CALS; `table-wrap-foot` notes as footnotes |

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **A code block's language is `Block.Language` (go-fast-core v0.3.0, schema 0.4)**, `"language"` on the block in JSON, where it was `Attrs["language"]`. A profile names it as before, with a code rule's `"language"` or with `"attrs": {"language": ...}` on the code rule itself (DocBook, DITA, JATS read it from the file); a profile that gives the key `language` to any other rule, or in `"mark"`, is refused, as the attribute is no longer core's form (PROFILE_FORMAT.md). The text budget counts the language (no longer the 8 bytes of the key `language`).
+
 ## v0.8.0 (2026-12-02)
 
 - **Requires Go 1.26** (was 1.25), the oldest Go release still supported, as every module of the series now does (go-fast-core's README, Series conventions: the minimum follows Go's supported releases). CI tests Go 1.26 and the latest stable release.

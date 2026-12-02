@@ -1744,8 +1744,14 @@ func (e *Engine) add(b gofastcore.Block, f *frame, own bool) blockRef {
 		b.Level = 6
 		e.clamped++
 	}
+	if v, ok := attrs["language"]; ok && b.Kind == gofastcore.KindCode {
+		// A code rule's "attrs" may name the language (the profile
+		// checks no other rule does): core's Block.Language.
+		b.Language = v
+		delete(attrs, "language")
+	}
 	b.Attrs = attrs
-	cost := gofastcore.BlockCost + len(b.Text) + len(b.Marker)
+	cost := gofastcore.BlockCost + len(b.Text) + len(b.Marker) + len(b.Language)
 	for k, v := range b.Attrs {
 		cost += len(k) + len(v)
 	}
@@ -1885,7 +1891,7 @@ func (e *Engine) kindAttrs(b *gofastcore.Block, f *frame) {
 		b.Attrs[k] = v
 	}
 	if r.Language != "" {
-		set("language", r.Language)
+		b.Language = r.Language
 	}
 	if r.Notation != "" {
 		set("notation", r.Notation)

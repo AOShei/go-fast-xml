@@ -103,6 +103,9 @@ func TestLoadErrors(t *testing.T) {
 		{`{"match": "a", "as": "inline", "title": {"attr": "t"}}`, `needs "link"`},
 		{`{"match": "a", "as": "heading", "level": 2, "duplicate_of": "b"}`, `needs "key"`},
 		{`{"as": "section"}`, `"match" is missing`},
+		{`{"match": "a", "as": "block", "kind": "paragraph", "attrs": {"language": "go"}}`, `key "language" is for code blocks`},
+		{`{"match": "a", "as": "section", "attrs": {"language": "go"}}`, `key "language" is for code blocks`},
+		{`{"match": "a", "as": "section", "mark": {"language": {"attr": "l"}}}`, `"mark": key "language"`},
 	}
 	for _, c := range cases {
 		_, err := load(t, c.rules)
@@ -118,6 +121,9 @@ func TestLoadErrors(t *testing.T) {
 	}
 	if _, err := Load(strings.NewReader(`{"profile": "t", "format": 1, "match": [{"root": "r"}], "rules": [{"match": "a", "as": "skip"}]}`), true); err == nil {
 		t.Error("skip accepted in a built-in profile")
+	}
+	if _, err := load(t, `{"match": "a", "as": "block", "kind": "code", "attrs": {"language": {"attr": "l"}}}`); err != nil {
+		t.Errorf("a code rule's attrs language refused: %v", err)
 	}
 	if _, err := load(t, `{"match": "a", "as": "skip"}`); err != nil {
 		t.Errorf("skip refused in a user profile: %v", err)

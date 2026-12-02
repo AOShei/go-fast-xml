@@ -34,7 +34,7 @@ note:install
 	}
 	bs := blocks(doc)
 	if bs[2].Attrs["dita.in"] != "prereq" || bs[5].Attrs["dita.step"] != "info" || bs[7].Attrs["dita.note"] != "tip" ||
-		bs[8].Attrs["language"] != "bash" || bs[10].Attrs["dita.conref"] != "common.dita#c/p1" || bs[0].Attrs["dita.type"] != "task" {
+		bs[8].Language != "bash" || bs[10].Attrs["dita.conref"] != "common.dita#c/p1" || bs[0].Attrs["dita.type"] != "task" {
 		t.Errorf("blocks %s", dump(doc))
 	}
 	if tb := bs[9].Table; tb == nil || mustJSON(tb.Rows) != `[["Option"],["-o"]]` || tb.HeaderRows != 1 {

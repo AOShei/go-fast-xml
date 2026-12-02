@@ -167,7 +167,10 @@ Keys any block-making or container rule may carry:
   the profile's own, written as given; core's `stored`, `type` and `role`
   are refused). On a `section`, `transparent`, `list` or `part` rule, which
   makes no block of its own, they go to the first block made inside it
-  (a section's heading).
+  (a section's heading). The key `language` is a code block's language,
+  core's `Block.Language` (as the rule's `language`, but read from the
+  file: `{"language": {"attr": "language"}}`), so only a `code` block rule
+  may have it, and `mark` may not.
 - `mark`: like `attrs`, but on a container: every block made inside it
   carries the key. This is how conditional content and labelled boxes are
   expressed (DITA `audience`, DocBook `condition`, S1000D applicability,

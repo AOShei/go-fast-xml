@@ -40,7 +40,7 @@ the two disagree.
 | `sidebar`, `example`, `informalexample`, `figure`, `informalfigure` | their blocks marked `db.box` |
 | `itemizedlist`, `orderedlist`, `simplelist`, `procedure` (+ `step`, `substeps`), `calloutlist`, `segmentedlist`, `glosslist` | lists; `variablelist` a list whose item is the `term`, the `listitem` content following at the item's depth |
 | `glossentry` | item: `glossterm` its text, `glossdef` paragraphs after it |
-| `programlisting`, `screen`, `synopsis`, `literallayout` | code (verbatim), `Attrs["language"]` from `language`; `db.field` says which |
+| `programlisting`, `screen`, `synopsis`, `literallayout` | code (verbatim), `Language` from `language`; `db.field` says which |
 | `funcsynopsis`, `cmdsynopsis`, `classsynopsis`, `methodsynopsis`, `fieldsynopsis`, `production` | paragraph, fields set off by spaces, `db.field` the element |
 | `table`, `informaltable` | table: CALS (`tgroup`, `colspec`, `spanspec`, `morerows`) or HTML (`tr`, `td`, `th`, `thead`); `title`/`caption` a caption |
 | `mediaobject/imageobject/imagedata` | image, id = `fileref`; `textobject` and `alt` a paragraph (`db.field`) after it |
