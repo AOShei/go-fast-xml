@@ -2,6 +2,10 @@
 
 ## v0.7.0 (2026-12-02)
 
+- **The command's message for an embedded file it does not read names
+  `gofast`**: such a file is listed with `child.unsupported`, and the
+  message now ends "the command gofast of github.com/AOShei/go-fast reads
+  embedded files of every go-fast format", as in every go-fast command.
 - **The command pins go-fast-html v0.9.0** (was v0.4.4). What changes in
   the HTML children it reads (escaped HTML in feeds, Atom and NewsML
   XHTML content) is in go-fast-html's changelog.
