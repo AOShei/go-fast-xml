@@ -28,6 +28,28 @@
   blocks where Go's growth gave it about a quarter more; the most for
   one file is 86,668 blocks of room (15 MB) more, for a file of 165,205
   blocks. Documents that fit in the first room given are unchanged.
+- **Pins go-fast-core v0.2.4; the command writes JSON with
+  `Document.AppendJSON`** (core's README, JSON) in place of a
+  `json.Encoder`, with the same options (no HTML escaping; indented by
+  two spaces for one input, one line per document for several) and the
+  same newline after each document. The JSON is appended to one buffer,
+  reused from one document to the next and let go after a document that
+  leaves it larger than 64 MiB: between documents the command keeps at
+  most that much, as much as the largest JSON written so far below that
+  (the largest JSON of the files below is 93.5 MiB, indented). The
+  output is the same byte for byte: over the XML sets of the shared
+  corpus and the fixtures (12,458 files, held-out files run and counted
+  only), as JSON with one input and with several, each with spans and
+  without, and as Markdown with one input and with several, standard
+  output, standard error and the exit status are those of the command
+  before. Measured with the processor's instruction counter over the
+  whole process (every thread), the command over the 12,458 files as
+  JSON with `GOMAXPROCS=1`, the code before, the code before with only
+  core v0.2.4, and this change in turns, best of 5: 182.63 to 121.20
+  billion instructions (-33.6%); core v0.2.4 alone +0.5%, within the
+  2.5% by which the runs of one build differ. Peak resident memory,
+  least of 5 runs: 466.2 to 363.7 MiB, where the runs of one build
+  differ by up to 84 MiB.
 
 ## v0.7.0 (2026-12-02)
 
