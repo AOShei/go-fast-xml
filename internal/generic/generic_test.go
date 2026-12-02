@@ -68,3 +68,44 @@ func TestDeepPath(t *testing.T) {
 		t.Errorf("%d blocks", len(part.Blocks))
 	}
 }
+
+// TestGrowTo: a full part grows to what the input read so far says it
+// will hold, an eighth more, never less than a quarter more than it holds
+// nor more than twice; without a position inside the input, a quarter
+// more. Append keeps every block when it grows the part.
+func TestGrowTo(t *testing.T) {
+	for _, c := range []struct {
+		n         int
+		pos, size int64
+		want      int
+	}{
+		{1000, 500, 1000, 2000},  // half read: 2,000 and an eighth, at most twice
+		{1000, 800, 1000, 1406},  // 1,250 and an eighth
+		{1000, 950, 1000, 1250},  // 1,053 and an eighth: at least a quarter more
+		{1000, 1, 1 << 40, 2000}, // the input says far more: twice
+		{1000, 1000, 1000, 1250}, // all read
+		{1000, 0, 1000, 1250},    // nothing read
+		{4, 2, 3, 6},             // 6 and an eighth (6.75), cut to its integer
+	} {
+		pos := c.pos
+		o := &Out{Size: c.size, Pos: func() int64 { return pos }}
+		if got := o.growTo(c.n); got != c.want {
+			t.Errorf("growTo(%d) at %d of %d = %d, want %d", c.n, c.pos, c.size, got, c.want)
+		}
+	}
+	part := &gofastcore.Part{Kind: gofastcore.PartBody}
+	var pos int64
+	o := &Out{Part: part, Hint: 3, Size: 1000, Pos: func() int64 { return pos }}
+	for i := range 100 {
+		pos = int64(i * 10)
+		o.Append(gofastcore.Block{Text: strconv.Itoa(i)})
+		if len(part.Blocks) != i+1 || cap(part.Blocks) > 2*max(i, 3) {
+			t.Fatalf("after %d blocks: len %d, cap %d", i+1, len(part.Blocks), cap(part.Blocks))
+		}
+	}
+	for i, b := range part.Blocks {
+		if b.Text != strconv.Itoa(i) {
+			t.Fatalf("block %d is %q", i, b.Text)
+		}
+	}
+}
