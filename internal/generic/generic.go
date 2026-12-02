@@ -88,6 +88,11 @@ type Out struct {
 	// Hint is the room for blocks the part is given when its first block
 	// is added (see BlocksHint); zero lets the part grow from nothing.
 	Hint int
+	// Size is the size of the input and Pos, when set, returns how far
+	// reading is in it: a part that is full grows to what they say it
+	// will hold (see Append).
+	Size int64
+	Pos  func() int64
 	// UTF8: the file is UTF-8, its bytes the text's (see WordMark).
 	UTF8 bool
 }
@@ -133,13 +138,36 @@ func (o *Out) Fit(t []byte, n, held int) []byte {
 }
 
 // Append appends b to the part, its cost already taken. The first block
-// of the document gives the part Hint blocks of room.
+// of the document gives the part Hint blocks of room. A part that is full
+// grows to the room growTo gives it.
 func (o *Out) Append(b gofastcore.Block) {
 	if o.Hint > 0 && o.Part.Blocks == nil && o.Part.Kind != gofastcore.PartStored {
 		o.Part.Blocks = make([]gofastcore.Block, 0, o.Hint)
 		o.Hint = 0
 	}
+	if n := len(o.Part.Blocks); n > 0 && n == cap(o.Part.Blocks) && o.Pos != nil {
+		blocks := make([]gofastcore.Block, n, o.growTo(n))
+		copy(blocks, o.Part.Blocks)
+		o.Part.Blocks = blocks
+	}
 	o.Part.Blocks = append(o.Part.Blocks, b)
+}
+
+// growTo returns the room for blocks a full part of n blocks is given:
+// what the input says the part will hold, n blocks for the bytes read so
+// far, an eighth more, between a quarter more than n and twice n. Go's
+// append adds only a quarter to a large array, so that the arrays a part
+// of many blocks is given add up to about five times the last; the
+// input's size gives that room in about one step, and doubling bounds
+// what a part that ends before the input does (a part of a profile's
+// document) is given beyond its blocks.
+func (o *Out) growTo(n int) int {
+	room := n + n/4
+	if pos := o.Pos(); pos > 0 && pos < o.Size {
+		want := float64(n) * float64(o.Size) / float64(pos) * 9 / 8
+		room = int(min(max(float64(room), want), float64(2*n)))
+	}
+	return room
 }
 
 // Reserve makes room for n more blocks in the part at once.

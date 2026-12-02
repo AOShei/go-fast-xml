@@ -1,5 +1,33 @@
 # Changelog
 
+## Unreleased
+
+- **A part's blocks grow in fewer, larger steps.** A part that fills
+  the room it was given (one block per 128 bytes of input, at most
+  4,096) grew as Go's `append` grows a large array, by about a quarter
+  each time, so that the arrays a part of many blocks was given added up
+  to about five times the last one. It now grows to what the input read
+  so far says it will hold (its blocks for the bytes read, over the
+  whole input), an eighth more, at least a quarter more than it holds
+  and at most twice. The output is the same, byte for byte, over the
+  XML sets of the shared corpus, the fixtures and the 10 MiB benchmark
+  document (12,460 files, the held-out ones run and counted only), with
+  profiles and generically, as JSON with spans and without, Markdown and
+  text, and under two text budgets. Measured with the in-process
+  instruction counter, one worker, against the code before (best of 3
+  rounds, 5 for the benchmark document), bytes allocated: the dev files
+  with profiles 6.4 % fewer (all 12,419 corpus files 7.9 %), read
+  generically 19.5 % (22.7 %), the 10 MiB benchmark document 31.8 % with
+  its profile and generically; instructions within 0.1 % with profiles,
+  1.6 % (0.8 %) fewer generically, 3.1 % and 5.2 % fewer on the
+  benchmark document. The room left unused in the documents' parts
+  (what a document keeps besides its blocks): 4.2 % less generically
+  over the corpus, 1.5 % more with profiles (697 to 708 MB over the
+  12,419 files), since a large part may now be given up to twice its
+  blocks where Go's growth gave it about a quarter more; the most for
+  one file is 86,668 blocks of room (15 MB) more, for a file of 165,205
+  blocks. Documents that fit in the first room given are unchanged.
+
 ## v0.7.0 (2026-12-02)
 
 - **Pins go-fast-core v0.2.3.** The command uses core's
