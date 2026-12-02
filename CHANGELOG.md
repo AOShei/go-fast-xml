@@ -1,7 +1,20 @@
 # Changelog
 
-## Unreleased
+## v0.7.0 (2026-12-02)
 
+- **The command pins go-fast-html v0.9.0** (was v0.4.4). What changes in
+  the HTML children it reads (escaped HTML in feeds, Atom and NewsML
+  XHTML content) is in go-fast-html's changelog.
+- **The command reads XHTML children as XHTML** (X1; go-fast-html's
+  format `xhtml`, new in v0.9.0): a self-closing tag such as `<script/>`
+  or `<title/>` closes its element, where read as HTML it swallowed the
+  rest of the content.
+- **The command says where files of other formats are read.** A child of
+  any other type is still listed only (`child.unsupported`); the
+  command's documentation and the README now name the umbrella command
+  `gofast` of go-fast, which reads documents with files of other formats
+  in them. Library commands hand embedded files only to the extractors
+  they already import, one way (go-fast-core's README, Dependencies).
 - **Pins go-fast-core v0.2.2** (was v0.2.1). Its `xmlscan`, with which
   every document is read, now matches an end tag to its start tag byte
   for byte and takes a prefix that is not declared (an element's, or an
