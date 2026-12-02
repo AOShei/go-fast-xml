@@ -310,18 +310,25 @@ func xmlName(path string) bool {
 
 // dispatcher is the command's Options.Child: the embedded documents a
 // profile hands over (escaped HTML in a feed, Atom XHTML content) are read
-// by go-fast-html; any other type is refused with ErrUnsupported, and the
-// child is then listed only. Core's depth limit applies through
-// ExtractChild.
+// by go-fast-html, XHTML as XHTML (a self-closing tag closes its element);
+// any other type is refused with ErrUnsupported, and the child is then
+// listed only: the command gofast of github.com/AOShei/go-fast reads
+// documents with files of other formats in them. Core's depth limit
+// applies through ExtractChild.
 func dispatcher(ctx context.Context, name, mimeType string, r io.ReaderAt, size int64, o *gofastcore.Options) (*gofastcore.Document, error) {
 	t, params, _ := strings.Cut(mimeType, ";")
-	switch strings.TrimSpace(strings.ToLower(t)) {
+	t = strings.TrimSpace(strings.ToLower(t))
+	switch t {
 	case "text/html", "application/xhtml+xml":
 		charset := ""
 		if _, v, ok := strings.Cut(strings.ToLower(params), "charset="); ok {
 			charset = strings.Trim(strings.TrimSpace(v), `"`)
 		}
-		return (&gofasthtml.Extractor{Format: "html", Charset: charset}).Extract(ctx, r, size, o)
+		format := "html"
+		if t == "application/xhtml+xml" {
+			format = "xhtml"
+		}
+		return (&gofasthtml.Extractor{Format: format, Charset: charset}).Extract(ctx, r, size, o)
 	}
 	return nil, fmt.Errorf("gofastxml: no extractor for %q: %w", mimeType, gofastcore.ErrUnsupported)
 }

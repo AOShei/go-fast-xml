@@ -81,3 +81,42 @@ func TestFeedChildren(t *testing.T) {
 		}
 	}
 }
+
+const xhtmlFeed = `<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom"><title>The feed</title><id>urn:f</id>
+<entry><title>One</title><id>urn:e1</id><content type="xhtml"><div xmlns="http://www.w3.org/1999/xhtml"><p>Before<script src="a.js"/></p><p>After the script.</p></div></content></entry>
+</feed>`
+
+// TestFeedXHTMLChild reads Atom XHTML content as XHTML: its self-closing
+// script closes, and the paragraph after it is text, not script.
+func TestFeedXHTMLChild(t *testing.T) {
+	dir := t.TempDir()
+	a := filepath.Join(dir, "feed.atom")
+	os.WriteFile(a, []byte(xhtmlFeed), 0o644)
+	var out, errs bytes.Buffer
+	if code := run(context.Background(), []string{a}, &out, &errs); code != 0 {
+		t.Fatalf("exit %d: %s", code, errs.String())
+	}
+	var doc gofastcore.Document
+	if err := json.Unmarshal(out.Bytes(), &doc); err != nil {
+		t.Fatal(err)
+	}
+	if len(doc.Children) != 1 {
+		t.Fatalf("children %d", len(doc.Children))
+	}
+	c := doc.Children[0]
+	if c.Source.Format != "xhtml" {
+		t.Errorf("child format %q", c.Source.Format)
+	}
+	var paras []string
+	for _, p := range c.Parts {
+		for _, b := range p.Blocks {
+			if b.Kind == gofastcore.KindParagraph {
+				paras = append(paras, b.Text)
+			}
+		}
+	}
+	if strings.Join(paras, "|") != "Before|After the script." {
+		t.Errorf("child paragraphs %q", paras)
+	}
+}

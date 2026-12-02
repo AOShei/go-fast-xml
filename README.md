@@ -1,6 +1,8 @@
 # go-fast-xml
 
-Extracts XML documents of any schema into the shared [go-fast-core](https://github.com/AOShei/go-fast-core) document model. Standard library only.
+Extracts XML documents of any schema into the shared [go-fast-core](https://github.com/AOShei/go-fast-core) document model. Standard library and go-fast modules only.
+
+**Status: v0.7.0 (2026-12-02), on go-fast-core v0.2.2 (schema 0.3).** What changed in each release is in [`CHANGELOG.md`](CHANGELOG.md).
 
 ```go
 import "github.com/AOShei/go-fast-xml" // package gofastxml
@@ -37,7 +39,7 @@ A profile's `document` rule (PROFILE_FORMAT.md section 3) says that an element's
 - **Base64 attachments** (a `document` rule with `"encoding": "base64"`: CII `AttachmentBinaryObject`, UBL `EmbeddedDocumentBinaryObject`). The text is decoded and the bytes handed over under the name and media type the file gives (`filename`, `mimeCode`; `application/octet-stream` when it gives none). The base64 is never written in the body: a child that was not extracted is listed, as core's stub, with the same keys and link. Text that is not valid base64 stays in the body as a paragraph with `Attrs["media_type"]`, with `input.stream_damaged`. At most `MaxAttachmentBytes` (64 MiB) of base64 is read for one attachment, and one attachment is held at a time; a longer one, or one past `MaxChildren`, is not handed over and not written, and `limit.exceeded` says how many.
 - **Comments inside the element** are the child's: in the bytes handed over, and no note of the parent. When the text stays in the body, each is a note after its paragraph, as anywhere else.
 - **A section that makes no block** (an RSS item with only a `link` or a `guid`), in a profile with a `document` rule, writes the values it read for its first block and its anchor as blocks of their own: one read from an element as the block that element's rule makes, one read from an attribute as an attribute note.
-- **The command** reads `text/html` and `application/xhtml+xml` children with go-fast-html (its `Options.Child`); every other type is refused with `ErrUnsupported`, so an invoice's PDF attachment is listed, not read. This is why the module's `go.mod` requires go-fast-html; the library package imports only go-fast-core and the standard library. `-children=false` leaves children out of Markdown and text; JSON always has them.
+- **The command** reads `text/html` children with go-fast-html as `html` and `application/xhtml+xml` children as `xhtml`, so that a self-closing tag such as `<script/>` closes its element (its `Options.Child`); every other type is refused with `ErrUnsupported`, so an invoice's PDF attachment is listed, not read: the umbrella command `gofast` of [go-fast](https://github.com/AOShei/go-fast) reads documents with files of other formats in them. This is why the module's `go.mod` requires go-fast-html; the library package imports only go-fast-core and the standard library. `-children=false` leaves children out of Markdown and text; JSON always has them.
 
 ## Command
 
