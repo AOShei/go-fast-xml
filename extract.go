@@ -341,14 +341,19 @@ func (e *Extractor) extract(ctx context.Context, r io.ReaderAt, size int64, opts
 	childCut := 0      // children not read: the decode budget was spent
 	d.opts.MaxChildren = maxChildren
 	d.opts.PartWanted = func(n int) bool { return o.Parts.Contains(n) && int64(n) <= maxParts }
-	d.opts.Child = func(name, mt string, data []byte) (*gofastcore.Document, bool) {
+	d.opts.Child = func(name, mt string, data []byte, owned bool) (*gofastcore.Document, bool) {
 		// The decode budget says what is left before the child reads.
 		exp := rd.Scanner().Stats.Expanded
 		decode.Take(exp - expTaken)
 		expTaken = exp
 		var c *gofastcore.Document
 		if decode.Take(int64(len(data))) {
-			c = o.ExtractChild(ctx, name, mt, bytes.NewReader(data), int64(len(data)))
+			var src io.ReaderAt = bytes.NewReader(data)
+			if owned {
+				// A decoded attachment: go-fast-pdf reads it in place.
+				src = gofastcore.OwnedBytes(data)
+			}
+			c = o.ExtractChild(ctx, name, mt, src, int64(len(data)))
 		} else {
 			childCut++
 			c = o.ExtractChild(ctx, name, mt, nil, int64(len(data)))

@@ -52,8 +52,11 @@ type Options struct {
 	NoImages bool
 	// Child hands over the content of a "document" rule's element; it
 	// returns the document to list in Children and whether it was
-	// extracted. Without it the content is kept as a paragraph.
-	Child func(name, mediaType string, data []byte) (*gofastcore.Document, bool)
+	// extracted. Without it the content is kept as a paragraph. owned
+	// says data was made for the child alone and nothing writes into it
+	// again (a decoded attachment), so that it can be handed over with
+	// gofastcore.OwnedBytes.
+	Child func(name, mediaType string, data []byte, owned bool) (*gofastcore.Document, bool)
 	// Raw returns the bytes of the file from start to end, for XHTML
 	// content; nil when the file is not UTF-8 (the content is then
 	// written from the decoded text).
