@@ -109,3 +109,37 @@ func TestDirectoryNames(t *testing.T) {
 		t.Errorf("read %q", got)
 	}
 }
+
+// -children=separate: an item's HTML description is a document of its
+// own after the feed, traced to its element.
+func TestChildrenSeparate(t *testing.T) {
+	src := `<rss version="2.0"><channel><title>T</title><item><title>One</title><guid>g1</guid>` +
+		`<description>&lt;p&gt;Hello &lt;b&gt;there&lt;/b&gt;&lt;/p&gt;</description></item></channel></rss>`
+	a := filepath.Join(t.TempDir(), "feed.xml")
+	os.WriteFile(a, []byte(src), 0o644)
+	var out, errs bytes.Buffer
+	if code := run(context.Background(), []string{"-children=separate", "-format", "text", a}, &out, &errs); code != 0 {
+		t.Fatalf("exit %d: %s", code, errs.String())
+	}
+	if got := out.String(); !strings.Contains(got, "[child 1: item/description#g1 in feed.xml]") || !strings.Contains(got, "Hello there") {
+		t.Errorf("text %q", got)
+	}
+	out.Reset()
+	if code := run(context.Background(), []string{"-children=separate", a}, &out, &errs); code != 0 {
+		t.Fatalf("exit %d: %s", code, errs.String())
+	}
+	lines := strings.Split(strings.TrimSpace(out.String()), "\n")
+	var child gofastcore.Document
+	if len(lines) != 2 || json.Unmarshal([]byte(lines[1]), &child) != nil {
+		t.Fatalf("JSON %q", out.String())
+	}
+	o := child.Source.Origin
+	if o == nil || o.Path != "1" || o.Parent != "feed.xml" || o.Part != 1 || o.Loc.Anchor != "g1" ||
+		!strings.HasPrefix(src[o.Loc.Offset:o.Loc.Offset+o.Loc.Length], "<description>") ||
+		!strings.HasSuffix(src[o.Loc.Offset:o.Loc.Offset+o.Loc.Length], "</description>") {
+		t.Errorf("origin %+v", o)
+	}
+	if err := child.Validate(); err != nil {
+		t.Error(err)
+	}
+}

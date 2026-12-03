@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -104,6 +105,11 @@ func checkChildren(t *testing.T, src []byte, doc *gofastcore.Document) {
 		span := string(src[off : off+n])
 		if !strings.HasPrefix(span, "<"+name) || !strings.HasSuffix(span, ">") {
 			t.Errorf("child %d: %q at its parent offsets is not its element %s", i, span, el)
+		}
+		// Source.Origin says the same, with the part it stands in.
+		if o := c.Source.Origin; o == nil || o.Loc.Offset != off || o.Loc.Length != n ||
+			o.Loc.Anchor != c.Metadata.Extra[ExtraParentAnchor] || !slices.ContainsFunc(doc.Parts, func(p gofastcore.Part) bool { return p.Number == o.Part }) {
+			t.Errorf("child %d: origin %+v", i, o)
 		}
 	}
 }

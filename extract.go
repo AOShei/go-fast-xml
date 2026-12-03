@@ -592,10 +592,15 @@ func childExtracted(c *gofastcore.Document) bool {
 }
 
 // children appends the documents the engine handed over, each with where
-// it came from in its Metadata.Extra.
+// it stands: its part, its element's bytes and the anchor it is under
+// (Source.Origin), and in its Metadata.Extra.
 func children(doc *gofastcore.Document, eng *engine.Engine) {
 	for i, c := range eng.Children {
 		l := eng.ChildLocs[i]
+		if c.Source.Origin == nil {
+			c.Source.Origin = &gofastcore.ChildPlace{Part: l.Part,
+				Loc: gofastcore.Location{Offset: l.Offset, Length: l.Length, Anchor: l.Anchor}}
+		}
 		if c.Metadata.Extra == nil {
 			c.Metadata.Extra = map[string]string{}
 		}
