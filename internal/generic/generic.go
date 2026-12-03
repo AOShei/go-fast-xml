@@ -189,12 +189,25 @@ func BlocksHint(size int64) int {
 	return int(min(size/BlockHintBytes, MaxBlocksHint))
 }
 
-// BlockHintBytes and MaxBlocksHint size BlocksHint. Service-Public files
-// make a block for every 126 to 419 bytes of input with the profile (1st
-// to 95th percentile), every 43 to 89 bytes generically.
+// ProfileBlocksHint is the room for blocks given to a document of size
+// bytes that a profile reads, set when the profile is chosen: one block
+// per ProfileBlockHintBytes of input, at most MaxBlocksHint.
+func ProfileBlocksHint(size int64) int {
+	return int(min(size/ProfileBlockHintBytes, MaxBlocksHint))
+}
+
+// BlockHintBytes, ProfileBlockHintBytes and MaxBlocksHint size the first
+// room for blocks. Service-Public files read generically make a block for
+// every 43 to 89 bytes of input (1st to 95th percentile). The corpus's
+// files read with a profile make one for every 133 to 1,948 bytes (10th
+// to 90th percentile), 265 for the middle file: with 128 for them too,
+// 43% of the room given was never used, and the documents kept 5 to 7%
+// more memory than with 256. A part that fills its room grows as growTo
+// says.
 const (
-	BlockHintBytes = 128
-	MaxBlocksHint  = 4096
+	BlockHintBytes        = 128
+	ProfileBlockHintBytes = 256
+	MaxBlocksHint         = 4096
 )
 
 // Options are the generic reader's settings.
