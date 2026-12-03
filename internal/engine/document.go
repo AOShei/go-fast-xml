@@ -396,7 +396,7 @@ func (e *Engine) endDocument(f *frame, cstart, end int64) blockRef {
 		}
 	}
 	loc.name = e.childName(f, loc.Anchor)
-	child, ok := e.opts.Child(loc.name, d.media+"; charset=utf-8", data)
+	child, ok := e.opts.Child(loc.name, d.media+"; charset=utf-8", data, false)
 	idx := len(e.Children)
 	e.Children = append(e.Children, child)
 	e.ChildLocs = append(e.ChildLocs, loc)
@@ -463,7 +463,7 @@ func (e *Engine) endAttachment(f *frame, d *docCap, s *sink, end int64) blockRef
 	if loc.name == "" {
 		loc.name = e.childName(f, loc.Anchor)
 	}
-	child, _ := e.opts.Child(loc.name, d.media, data)
+	child, _ := e.opts.Child(loc.name, d.media, data, true) // decoded into a buffer of its own
 	idx := len(e.Children)
 	e.Children = append(e.Children, child)
 	e.ChildLocs = append(e.ChildLocs, loc)

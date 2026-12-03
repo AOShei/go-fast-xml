@@ -1,8 +1,11 @@
 # Changelog
 
-## Unreleased
+## v0.9.1 (2026-12-03)
 
+- **A base64 attachment is handed to the child extractor as bytes it may keep** (go-fast-core v0.3.1's `OwnedBytes`): it is decoded into a buffer of its own, so go-fast-pdf reads an invoice's PDF (UBL, Cross Industry Invoice, XLIFF) in place, without a second copy. The HTML and XHTML a profile hands over are not: go-fast-html copies its input in any case. Output unchanged. `TestOwnedAttachment` checks it.
 - **A document a profile reads is given less room for blocks to begin with.** The first room was one block per 128 bytes of input (at most 4,096), sized for generic reading; profiles make far fewer blocks of the same input (one per 265 bytes for the corpus's middle file), and 43% of the room given was never used. When a profile is chosen the room is now one block per 256 bytes; a part that fills it grows as before. Over the corpus's XML read with profiles, the documents keep 6.9% less memory (1,478 to 1,376 MiB, all 9,335 dev files held at once; 5.4% over the 3,084 held-out files, run and counted only); bytes allocated 0.2% fewer, time and instructions within noise. Output identical on all 12,419 files, as JSON and as Markdown.
+
+- **The command pins go-fast-html v0.11.1**, which hands its embedded files over the same way.
 
 ## v0.9.0 (2026-12-03)
 
