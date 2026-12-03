@@ -32,6 +32,7 @@ const MaxChildNameBytes = 256
 // tag to end tag), the anchor of the nearest enclosing identified element
 // and the element's path.
 type ChildLoc struct {
+	Part           int // the number of the part it stands in
 	Offset, Length int64
 	Anchor         string
 	Element        string
@@ -387,7 +388,7 @@ func (e *Engine) endDocument(f *frame, cstart, end int64) blockRef {
 		e.ChildrenCut++
 		return paragraph(d.media)
 	}
-	loc := ChildLoc{Offset: f.start, Length: max(end-f.start, 0), Element: e.pathTo(f)}
+	loc := ChildLoc{Part: e.out.Part.Number, Offset: f.start, Length: max(end-f.start, 0), Element: e.pathTo(f)}
 	depth := e.depthOf(f)
 	for i := len(e.anchors) - 1; i >= 0; i-- {
 		if e.anchors[i].depth < depth {
@@ -451,7 +452,7 @@ func (e *Engine) endAttachment(f *frame, d *docCap, s *sink, end int64) blockRef
 		e.AttachmentsCut++
 		return none()
 	}
-	loc := ChildLoc{Offset: f.start, Length: max(end-f.start, 0), Element: e.pathTo(f)}
+	loc := ChildLoc{Part: e.out.Part.Number, Offset: f.start, Length: max(end-f.start, 0), Element: e.pathTo(f)}
 	depth := e.depthOf(f)
 	for i := len(e.anchors) - 1; i >= 0; i-- {
 		if e.anchors[i].depth < depth {

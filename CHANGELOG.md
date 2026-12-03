@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.10.0 (2026-12-03)
+
+- **Every embedded document says where it stands in `Source.Origin`** (go-fast-core v0.4; the source-traceability audit's fix 9): the part it stands in, its element's bytes in the file (`Loc.Offset`/`Length`) and the anchor it is under (`Loc.Anchor`, a feed item's guid). The `xml.parent_*` keys of its `Metadata.Extra` stay, with the element's path. Pins go-fast-core v0.4.1.
+- **The command writes embedded documents as documents of their own with `-children=separate`**, each after its file with its `source.origin`; in text and Markdown its first line names it and its parent. `TestChildrenSeparate`; `TestDocument*` check the origin matches the parent keys.
+- Over the shared corpus's XML files (dev and held-out, held-out run and counted only): output the same but for the origins; every embedded document (8,583) has one.
+
 ## v0.9.1 (2026-12-03)
 
 - **A base64 attachment is handed to the child extractor as bytes it may keep** (go-fast-core v0.3.1's `OwnedBytes`): it is decoded into a buffer of its own, so go-fast-pdf reads an invoice's PDF (UBL, Cross Industry Invoice, XLIFF) in place, without a second copy. The HTML and XHTML a profile hands over are not: go-fast-html copies its input in any case. Output unchanged. `TestOwnedAttachment` checks it.
