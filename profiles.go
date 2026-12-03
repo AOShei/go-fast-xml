@@ -180,6 +180,12 @@ func (d *dispatch) StartElement(r *xmlread.Reader, e *xmlread.Element) {
 		if p != nil {
 			d.g.Finish(e.Start)
 			d.used = p
+			if d.out.Part.Blocks == nil {
+				// A profile makes fewer blocks of the same input
+				// than generic reading, which the first room was
+				// sized for.
+				d.out.Hint = generic.ProfileBlocksHint(d.out.Size)
+			}
 			d.eng = engine.New(p.p, d.out, d.opts)
 			d.h = d.eng
 		}

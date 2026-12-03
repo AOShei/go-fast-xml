@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **A document a profile reads is given less room for blocks to begin with.** The first room was one block per 128 bytes of input (at most 4,096), sized for generic reading; profiles make far fewer blocks of the same input (one per 265 bytes for the corpus's middle file), and 43% of the room given was never used. When a profile is chosen the room is now one block per 256 bytes; a part that fills it grows as before. Over the corpus's XML read with profiles, the documents keep 6.9% less memory (1,478 to 1,376 MiB, all 9,335 dev files held at once; 5.4% over the 3,084 held-out files, run and counted only); bytes allocated 0.2% fewer, time and instructions within noise. Output identical on all 12,419 files, as JSON and as Markdown.
+
 ## v0.9.0 (2026-12-03)
 
 - **A code block's language is `Block.Language` (go-fast-core v0.3.0, schema 0.4; go-fast-html v0.11.0 for the command)**, `"language"` on the block in JSON, where it was `Attrs["language"]`. A profile names it as before, with a code rule's `"language"` or with `"attrs": {"language": ...}` on the code rule itself (DocBook, DITA, JATS read it from the file); a profile that gives the key `language` to any other rule, or in `"mark"`, is refused, as the attribute is no longer core's form (PROFILE_FORMAT.md). The text budget counts the language (no longer the 8 bytes of the key `language`).
