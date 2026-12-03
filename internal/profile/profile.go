@@ -1108,6 +1108,14 @@ func compileRule(raw json.RawMessage, i int, f *fileJSON, builtin bool) (*Rule, 
 			}
 		}
 	}
+	// A code block's language is core's Block.Language: "language", or
+	// "attrs" {"language": ...} on the code rule itself, and nowhere else.
+	if slices.ContainsFunc(r.Mark, func(kv KV) bool { return kv.Key == "language" }) {
+		return nil, fmt.Errorf("%s: \"mark\": key \"language\" is a code block's own (\"language\" or \"attrs\" on a code rule)", where)
+	}
+	if slices.ContainsFunc(r.Attrs, func(kv KV) bool { return kv.Key == "language" }) && (r.As != AsBlock || r.Kind != gofastcore.KindCode) {
+		return nil, fmt.Errorf("%s: \"attrs\": key \"language\" is for code blocks", where)
+	}
 	if r.As == AsDocument {
 		if err := c.document(r); err != nil {
 			return nil, err

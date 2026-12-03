@@ -57,7 +57,7 @@ note:first use
 	if p := bs[3]; len(p.Spans) != 3 || p.Spans[0].Href != "https://example.org" || p.Spans[1].Style != gofastcore.StyleBold {
 		t.Errorf("spans %+v", p.Spans)
 	}
-	if bs[13].Attrs["db.admonition"] != "note" || bs[14].Attrs["language"] != "go" || bs[16].Image.ID != "a.png" ||
+	if bs[13].Attrs["db.admonition"] != "note" || bs[14].Language != "go" || bs[16].Image.ID != "a.png" ||
 		bs[21].Attrs[AttrAttribute] != "href" || bs[22].Attrs[gofastcore.AttrNoteType] != "comment" {
 		t.Errorf("blocks %s", dump(doc))
 	}
