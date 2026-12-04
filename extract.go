@@ -117,8 +117,10 @@ const (
 // Document.Children, in file order.
 const (
 	// AttrChildren, on the heading of the section the element stands in
-	// (else its first block), is the indexes in Document.Children of the
-	// documents that came from that section, comma separated.
+	// (else its first block), is the numbers of the documents that came
+	// from that section, comma separated: their places in
+	// Document.Children from 1, as go-fast-core's AttrChild numbers a
+	// child ("1,3").
 	AttrChildren = engine.AttrChildren
 	// AttrMediaType is the media type of a document rule's content kept
 	// in the body as a paragraph, when the child was not extracted.
