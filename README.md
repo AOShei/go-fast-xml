@@ -2,7 +2,7 @@
 
 Extracts XML documents of any schema into the shared [go-fast-core](https://github.com/AOShei/go-fast-core) document model. Standard library and go-fast modules only.
 
-**Status: v0.11.0 (2026-12-04), on go-fast-core v0.4.2 (schema 0.4).** What changed in each release is in [`CHANGELOG.md`](CHANGELOG.md).
+**Status: v0.12.0 (2026-12-04), on go-fast-core v0.4.3 (schema 0.4).** What changed in each release is in [`CHANGELOG.md`](CHANGELOG.md).
 
 ```go
 import "github.com/AOShei/go-fast-xml" // package gofastxml
