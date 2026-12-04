@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.13.1 (2026-12-04)
+
+- Pins go-fast-core v0.4.5: non-ASCII text is cleaned in whole stretches (French text about a fifth faster to clean, CJK text twice as fast); output unchanged (Markdown and text the same as v0.13.0 over 250 dev files).
+
 ## v0.13.0 (2026-12-04)
 
 - **A formula's number is in the Markdown and text** (go-fast-core v0.4.4): the number a scholarly article gives an equation (JATS `<label>`, kept as the formula's marker) follows the formula in text and the display in Markdown. **Changes Markdown and text output** of numbered formulas; JSON unchanged. Over the shared corpus (dev and held-out, held-out run and counted only): JSON the same for all 12,419 files; Markdown changes in 5 dev files, their 91 numbered equations. Pins go-fast-core v0.4.4.
