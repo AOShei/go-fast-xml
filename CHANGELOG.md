@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.13.0 (2026-12-04)
+
+- **A formula's number is in the Markdown and text** (go-fast-core v0.4.4): the number a scholarly article gives an equation (JATS `<label>`, kept as the formula's marker) follows the formula in text and the display in Markdown. **Changes Markdown and text output** of numbered formulas; JSON unchanged. Over the shared corpus (dev and held-out, held-out run and counted only): JSON the same for all 12,419 files; Markdown changes in 5 dev files, their 91 numbered equations. Pins go-fast-core v0.4.4.
+
 ## v0.12.0 (2026-12-04)
 
 - **The labels a profile keeps as a block's marker are in the Markdown and text** (go-fast-core v0.4.3, which renders a paragraph's marker as `Block.Marker` documents): subsection numbers of legislation (`(1)`, `(a)`), patent paragraph numbers (`[0001]`), abstract section labels (`RESULTS`), speakers in plays (`HAMLET`), figure labels (`Figure 1.`), Service Public's boxes (`À savoir`, `Attention`). They were in the JSON, and missing from the rendered text. **Changes Markdown and text output**; JSON unchanged. Over the shared corpus (dev and held-out, held-out run and counted only): JSON the same for all 12,419 files; Markdown changes in 3,273, in these labels only. Pins go-fast-core v0.4.3.
