@@ -401,7 +401,7 @@ Profiles: `TestProfile*` read small synthetic documents with one synthetic profi
 
 ## Speed
 
-Against the tools in use today (lxml, ElementTree, BeautifulSoup, Kreuzberg, MarkItDown) on 9,335 XML files of 24 kinds, see [`bench/`](bench/README.md): 4.3 s with one worker and 0.81 s with 24, against 2.9 and 0.57 s for lxml, which only gathers the elements' text; Kreuzberg 3.6 times slower; everything go-fast-xml gives as text keeps 99.2% of the elements' words.
+Against the tools in use today (lxml, ElementTree, BeautifulSoup, Kreuzberg, MarkItDown) on 9,335 XML files of 24 kinds, see [`bench/`](bench/README.md): 4.2 s with one worker and 0.84 s with 24, against 2.9 and 0.57 s for lxml, which only gathers the elements' text; Kreuzberg 3.7 times slower; everything go-fast-xml gives as text keeps 99.4% of the elements' words.
 
 Measured on a Ryzen 9 9900X (a shared machine), Go 1.27.3, one thread (`-cpu 1`), two to three runs each; user CPU (`user-s/op`) is reported by the batch benchmark because wall time is noisy there.
 
