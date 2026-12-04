@@ -106,7 +106,7 @@ note:https://example.org/search
   type=attribute
 heading2:First
   anchor_parent=https://example.org/a
-  children=0
+  children=1
   feed.link=https://example.org/a
 paragraph:Ann
   anchor_parent=https://example.org/a

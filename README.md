@@ -2,7 +2,7 @@
 
 Extracts XML documents of any schema into the shared [go-fast-core](https://github.com/AOShei/go-fast-core) document model. Standard library and go-fast modules only.
 
-**Status: v0.10.1 (2026-12-04), on go-fast-core v0.4.2 (schema 0.4).** What changed in each release is in [`CHANGELOG.md`](CHANGELOG.md).
+**Status: v0.11.0 (2026-12-04), on go-fast-core v0.4.2 (schema 0.4).** What changed in each release is in [`CHANGELOG.md`](CHANGELOG.md).
 
 ```go
 import "github.com/AOShei/go-fast-xml" // package gofastxml
@@ -25,7 +25,7 @@ The document is read as a stream, never as a tree: besides the document it retur
 - `LoadProfile(io.Reader) (*Profile, error)` reads and validates a profile; `BuiltinProfiles()` lists the built-in ones in the order they are tried, `BuiltinProfile(name)` returns one. A `Profile` (`Name()`, `Title()`) is immutable and safe for concurrent `Extract` calls.
 - `Extractor.Charset`: the encoding of the input given from outside the file (see [Encodings](#encodings)).
 - `DraftProfile(ctx, path) (*Draft, error)` drafts a profile from an XSD (see [Drafting a profile](#drafting-a-profile-from-an-xsd)).
-- Embedded documents: `AttrChildren` (`children`), `AttrMediaType` (`media_type`), and the keys of each child's `Metadata.Extra` `ExtraParentOffset` (`xml.parent_offset`), `ExtraParentLength` (`xml.parent_length`), `ExtraParentAnchor` (`xml.parent_anchor`), `ExtraParentElement` (`xml.parent_element`); `MaxChildren` (10,000), `MaxAttachmentBytes` (64 MiB). See [Embedded documents](#embedded-documents).
+- Embedded documents: `AttrChildren` (`children`, the documents' numbers in `Document.Children` from 1), `AttrMediaType` (`media_type`), and the keys of each child's `Metadata.Extra` `ExtraParentOffset` (`xml.parent_offset`), `ExtraParentLength` (`xml.parent_length`), `ExtraParentAnchor` (`xml.parent_anchor`), `ExtraParentElement` (`xml.parent_element`); `MaxChildren` (10,000), `MaxAttachmentBytes` (64 MiB). See [Embedded documents](#embedded-documents).
 
 ## Embedded documents
 

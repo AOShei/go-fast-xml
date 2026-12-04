@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.11.0 (2026-12-04)
+
+- **`Attrs["children"]` numbers the documents from 1**, as go-fast-core's `AttrChild` numbers a child, where it gave their indexes from 0: `"1,2"` is the first two of `Document.Children`. **Changes output**: every value is one more than before. Over the shared corpus's XML files (dev and held-out, held-out run and counted only): 133 dev and 57 held-out files change, in these values only.
+
 ## v0.10.1 (2026-12-04)
 
 - **Places in the Markdown and text output** (`-loc-markers`, go-fast-core v0.4.2; the source-traceability audit's fix 4): a line before each block that has a place, its part and its location as the JSON gives it (`<!-- loc body 1 offset=1234 length=310 -->` in Markdown, `[loc ...]` in text), so that a chunk of the rendered text keeps its citation. Off by default. Pins go-fast-core v0.4.2; output otherwise unchanged.

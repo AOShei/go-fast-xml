@@ -16,9 +16,10 @@ import (
 
 // Keys the engine writes for embedded documents ("document" rules).
 const (
-	// AttrChildren is the indexes in Document.Children of the documents
-	// that came from a section, comma separated, on its heading (else
-	// its first block).
+	// AttrChildren is the numbers of the documents that came from a
+	// section, comma separated, on its heading (else its first block):
+	// their places in Document.Children from 1, as go-fast-core's
+	// AttrChild numbers a child.
 	AttrChildren = "children"
 	// AttrMediaType is the media type of a document rule's text kept in
 	// the body (the child was not extracted, or not handed over).
@@ -610,7 +611,7 @@ func (e *Engine) endSection(f *frame) {
 		if i > 0 {
 			b.WriteByte(',')
 		}
-		b.WriteString(strconv.Itoa(k))
+		b.WriteString(strconv.Itoa(k + 1)) // from 1, as gofastcore.AttrChild
 	}
 	e.patch(ref, AttrChildren, b.String())
 }

@@ -80,7 +80,8 @@ func checkChildren(t *testing.T, src []byte, doc *gofastcore.Document) {
 	for _, b := range blocks(doc) {
 		if v := b.Attrs[AttrChildren]; v != "" {
 			for _, s := range strings.Split(v, ",") {
-				i, err := strconv.Atoi(s)
+				n, err := strconv.Atoi(s)
+				i := n - 1 // numbered from 1
 				if err != nil || i < 0 || i >= len(doc.Children) || linked[i] {
 					t.Errorf("children %q", v)
 				}
@@ -137,7 +138,7 @@ func TestDocumentConstant(t *testing.T) {
 	if c.Source.Name != "sec/d#i1" || c.Source.Format != "fake" {
 		t.Errorf("source %+v", c.Source)
 	}
-	if h := blocks(doc)[0]; h.Attrs[AttrChildren] != "0" {
+	if h := blocks(doc)[0]; h.Attrs[AttrChildren] != "1" {
 		t.Errorf("heading attrs %v", h.Attrs)
 	}
 }
@@ -152,7 +153,7 @@ func TestDocumentByAttribute(t *testing.T) {
 	if len(got) != 2 || got[0].data != "<i>x</i>" || got[1].data != xhtml || got[1].mime != "application/xhtml+xml; charset=utf-8" {
 		t.Fatalf("handed %q", got)
 	}
-	if h := blocks(doc)[0]; h.Attrs[AttrChildren] != "0,1" {
+	if h := blocks(doc)[0]; h.Attrs[AttrChildren] != "1,2" {
 		t.Errorf("heading attrs %v", h.Attrs)
 	}
 	// Without a child extractor the XHTML is kept as its text.
@@ -191,7 +192,7 @@ func TestDocumentWhenMarkup(t *testing.T) {
 			t.Errorf("handed %d %q, want %q", i, got[i].data, w)
 		}
 	}
-	if bs := blocks(doc); bs[0].Attrs[AttrChildren] != "0,1,2,3" || bs[1].Attrs[AttrMediaType] != "" {
+	if bs := blocks(doc); bs[0].Attrs[AttrChildren] != "1,2,3,4" || bs[1].Attrs[AttrMediaType] != "" {
 		t.Errorf("attrs %v %v", bs[0].Attrs, bs[1].Attrs)
 	}
 }
@@ -213,11 +214,11 @@ func TestDocumentNotExtracted(t *testing.T) {
 			doc := docExtract(t, src, p, c.err, nil)
 			wantBrief(t, doc, "heading1:Title\nparagraph:<p>Hi</p>\nparagraph:<b>x</b>\nparagraph:<i>y</i>\n")
 			bs := blocks(doc)
-			if bs[0].Attrs[AttrChildren] != "0" || bs[1].Attrs[AttrMediaType] != "text/html" {
+			if bs[0].Attrs[AttrChildren] != "1" || bs[1].Attrs[AttrMediaType] != "text/html" {
 				t.Errorf("attrs %v %v", bs[0].Attrs, bs[1].Attrs)
 			}
 			// A section with no heading: on its first block.
-			if bs[2].Attrs[AttrChildren] != "1" || bs[3].Attrs[AttrChildren] != "2" {
+			if bs[2].Attrs[AttrChildren] != "2" || bs[3].Attrs[AttrChildren] != "3" {
 				t.Errorf("attrs %v %v", bs[2].Attrs, bs[3].Attrs)
 			}
 			if len(doc.Children) != 3 || !docHas(doc.Children[0], c.code) || doc.Children[0].Source.Name != "sec/d#i1" {
@@ -297,7 +298,7 @@ func TestDocumentParts(t *testing.T) {
 	if len(got) != 1 || got[0].data != "<b>" || len(doc.Children) != 1 {
 		t.Fatalf("handed %q", got)
 	}
-	if h := blocks(doc)[0]; h.Text != "B" || h.Attrs[AttrChildren] != "0" {
+	if h := blocks(doc)[0]; h.Text != "B" || h.Attrs[AttrChildren] != "1" {
 		t.Errorf("heading %+v", h)
 	}
 }
@@ -350,7 +351,7 @@ func TestDocumentMany(t *testing.T) {
 	var got []handed
 	doc := docExtract(t, b.String(), &got, nil, nil)
 	for i, c := range doc.Children {
-		if c.Parts[0].Blocks[0].Text != fmt.Sprintf("<p>%d</p>", i) || blocks(doc)[i].Attrs[AttrChildren] != strconv.Itoa(i) {
+		if c.Parts[0].Blocks[0].Text != fmt.Sprintf("<p>%d</p>", i) || blocks(doc)[i].Attrs[AttrChildren] != strconv.Itoa(i+1) {
 			t.Fatalf("child %d", i)
 		}
 	}
