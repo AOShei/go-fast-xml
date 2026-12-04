@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.10.1 (2026-12-04)
+
+- **Places in the Markdown and text output** (`-loc-markers`, go-fast-core v0.4.2; the source-traceability audit's fix 4): a line before each block that has a place, its part and its location as the JSON gives it (`<!-- loc body 1 offset=1234 length=310 -->` in Markdown, `[loc ...]` in text), so that a chunk of the rendered text keeps its citation. Off by default. Pins go-fast-core v0.4.2; output otherwise unchanged.
+
 ## v0.10.0 (2026-12-03)
 
 - **Every embedded document says where it stands in `Source.Origin`** (go-fast-core v0.4; the source-traceability audit's fix 9): the part it stands in, its element's bytes in the file (`Loc.Offset`/`Length`) and the anchor it is under (`Loc.Anchor`, a feed item's guid). The `xml.parent_*` keys of its `Metadata.Extra` stay, with the element's path. Pins go-fast-core v0.4.1.
