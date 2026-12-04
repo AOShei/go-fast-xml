@@ -26,3 +26,6 @@ CLAUDE.md
 *.swp
 *~
 .DS_Store
+
+# the benchmark harness, built by bench/README.md
+bench/godoc/godoc

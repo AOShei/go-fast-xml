@@ -401,6 +401,8 @@ Profiles: `TestProfile*` read small synthetic documents with one synthetic profi
 
 ## Speed
 
+Against the tools in use today (lxml, ElementTree, BeautifulSoup, Kreuzberg, MarkItDown) on 9,335 XML files of 24 kinds, see [`bench/`](bench/README.md): 4.3 s with one worker and 0.81 s with 24, against 2.9 and 0.57 s for lxml, which only gathers the elements' text; Kreuzberg 3.6 times slower; everything go-fast-xml gives as text keeps 99.2% of the elements' words.
+
 Measured on a Ryzen 9 9900X (a shared machine), Go 1.27.3, one thread (`-cpu 1`), two to three runs each; user CPU (`user-s/op`) is reported by the batch benchmark because wall time is noisy there.
 
 - `BenchmarkBatch` reads the whole Service-Public dev batch (4,194 files, 106 MB, one of 25 MB), one document at a time, the result dropped: `file` through `ExtractFile` with the profile chosen by the root element, 87 to 98 MB/s across runs (1.0 to 1.14 s user CPU, 920 MB allocated and 5.8 million allocations per batch); `bytes` through `ExtractBytes`, each file read into a reused buffer first, 103 to 106 MB/s; `generic` through `ExtractFile` with generic reading, about 75 MB/s; `encodingxml` tokenizes the same files with `encoding/xml`'s `RawToken` (tokens only, no document), about 108 MB/s.
