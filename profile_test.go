@@ -507,3 +507,70 @@ func TestImageHref(t *testing.T) {
 		t.Errorf("%d images under a 64 KiB budget", n)
 	}
 }
+
+// Every key a built-in profile names for Attrs or Metadata.Extra carries
+// one of its prefixes (README, "The built-in profiles"), so that it
+// cannot collide with core's keys or another profile's. The exceptions
+// are the file's own qualified names, kept as written (dc:title,
+// ukm:Year, lims:fid), and the core keys a rule may set (a code block's
+// language, a comment's author and date, a kept text's media type). An
+// inline rule's attrs name no key: each value is an element_data note
+// named by its attribute.
+func TestProfileKeysPrefixed(t *testing.T) {
+	prefixes := map[string][]string{"canada-laws": {"canada", "lims"}, "cii": {"inv"}, "ubl": {"inv"},
+		"dila-juri": {"juri"}, "docbook": {"db"}, "formex": {"fx"}, "legifrance": {"lf"},
+		"newsml-g2": {"newsml", "nitf"}, "patent": {"pat"}, "service-public": {"sp"}}
+	core := map[string]bool{"language": true, gofastcore.AttrAuthor: true, gofastcore.AttrDate: true, AttrMediaType: true}
+	for _, p := range BuiltinProfiles() {
+		data, err := profileFiles.ReadFile("profiles/" + p.Name() + ".json")
+		if err != nil {
+			t.Fatal(err)
+		}
+		var f struct {
+			Rules []struct {
+				Match, As, Field, Key string
+				Attrs, Mark, Extra    map[string]json.RawMessage
+			}
+		}
+		if err := json.Unmarshal(data, &f); err != nil {
+			t.Fatal(err)
+		}
+		pre := prefixes[p.Name()]
+		if pre == nil {
+			pre = []string{p.Name()}
+		}
+		ok := func(k string) bool {
+			if strings.Contains(k, ":") || core[k] {
+				return true
+			}
+			for _, x := range pre {
+				if strings.HasPrefix(k, x+".") {
+					return true
+				}
+			}
+			return false
+		}
+		for _, r := range f.Rules {
+			var keys []string
+			if r.As != "inline" {
+				for k := range r.Attrs {
+					keys = append(keys, k)
+				}
+			}
+			for k := range r.Mark {
+				keys = append(keys, k)
+			}
+			for k := range r.Extra {
+				keys = append(keys, k)
+			}
+			if r.As == "metadata" && r.Field == "extra" {
+				keys = append(keys, r.Key)
+			}
+			for _, k := range keys {
+				if !ok(k) {
+					t.Errorf("%s: rule %q: key %q has no prefix of the profile's", p.Name(), r.Match, k)
+				}
+			}
+		}
+	}
+}

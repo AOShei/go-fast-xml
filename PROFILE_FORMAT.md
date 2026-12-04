@@ -150,7 +150,7 @@ block, a `document` rule's text stays in that block.
 
 The two links: the heading of the innermost `section` the element stands
 in (else the section's first block) carries `Attrs["children"]`, the
-indexes in `Document.Children` of the documents from that section, comma
+numbers in `Document.Children`, from 1, of the documents from that section, comma
 separated; a section with no block has none. Each child carries in
 `Metadata.Extra` `xml.parent_offset` and `xml.parent_length` (its element
 in the file, start tag to end tag), `xml.parent_anchor` (the enclosing

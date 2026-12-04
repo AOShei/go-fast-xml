@@ -5,8 +5,8 @@
 The roots `topic`, `concept`, `task`, `reference`, `glossentry`,
 `glossgroup`, `troubleshooting`, `dita`, `map`, `bookmap`,
 `subjectScheme`, `learningContent` with a DOCTYPE public identifier
-starting `-//OASIS//DTD DITA` or a `ditaarch:DITAArchVersion` attribute;
-and, with neither (DITA-OT test files have no DOCTYPE), a `topic`,
+starting `-//OASIS//DTD DITA`; `topic`, `concept`, `task`, `reference`,
+`dita` and `map` also with a `ditaarch:DITAArchVersion` attribute; and, with neither (DITA-OT test files have no DOCTYPE), a `topic`,
 `concept`, `task` or `reference` with the `id` DITA requires, a `map`
 with a `title` attribute, a `dita` with `xml:lang`.
 
@@ -53,10 +53,10 @@ anchor.
 
 ## Decisions
 
-- The `href` of a map reference is the item's `Marker`, so that a
-  `topicref` with no title of its own is not lost (an item with no text
-  makes no block). The format has no `value` for items; with one, the
-  `href` would be the item's text with `Attrs["attribute"]`.
+- The `href` of a map reference (`navtitle` for `topichead`) is the
+  item's text when it has none of its own (`value`, with
+  `Attrs["attribute"]`), so that a `topicref` with no title of its own
+  is not lost (an item with no text makes no block).
 
 ## Left to generic reading
 

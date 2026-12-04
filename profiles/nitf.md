@@ -33,7 +33,7 @@ stays generic, as does NITF without its root (`TestNitfSelection`).
 | `fn` | A footnote block; met inside a paragraph it follows the paragraph, which it does not cut (core's rule 9) |
 | `hr`, `br` | A line break |
 | `media` | Transparent; `@media-type`, `@style` mark its blocks |
-| `media-reference` | An image: `@source` its address, `@alternate-text` its alt and text; `@mime-type`, `@height`, `@width`, `@units`, `@name`, `@data-location`, `@coding`, `@time`, `@time-unit-of-measure`, `@outcue`, `@source-credit`, `@copyright` in `Attrs` under their own names |
+| `media-reference` | An image: `@source` its address, `@alternate-text` its alt and text; `@mime-type`, `@height`, `@width`, `@units`, `@name`, `@data-location`, `@coding`, `@time`, `@time-unit-of-measure`, `@outcue`, `@source-credit`, `@copyright` in `Attrs` as `nitf.mime_type`, `nitf.height`, `nitf.width`, `nitf.units`, `nitf.name`, `nitf.data_location`, `nitf.coding`, `nitf.time`, `nitf.time_unit_of_measure`, `nitf.outcue`, `nitf.source_credit`, `nitf.copyright` |
 | `media-caption` | A caption block |
 | `media-producer` | A paragraph, `nitf.field=media-producer` |
 | `media-metadata`, `media-object` | Name and value tables |

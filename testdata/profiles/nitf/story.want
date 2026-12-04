@@ -38,7 +38,7 @@ Fees rose to 10 pounds.
 note anchor_parent=ex.2012.0001 name=value stored=element_data: hb
 note anchor_parent=ex.2012.0001 name=norm stored=element_data: 2012-10-01
 note anchor_parent=ex.2012.0001 name=unit stored=element_data: GBP
-image anchor_parent=ex.2012.0001 mime-type=image/jpeg nitf.media_type=image: The harbour at dawn
+image anchor_parent=ex.2012.0001 nitf.media_type=image nitf.mime_type=image/jpeg: The harbour at dawn
 caption anchor_parent=ex.2012.0001 nitf.media_type=image: The harbour at dawn.
 paragraph anchor_parent=ex.2012.0001 nitf.field=media-producer nitf.media_type=image: A. Photographer
 heading2 anchor_parent=ex.2012.0001 nitf.class=box: Background
