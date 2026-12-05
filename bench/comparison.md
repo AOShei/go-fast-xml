@@ -16,23 +16,23 @@ Each tool reads every file in one long-lived process, the way a pipeline does, w
 
 | Tool | Wall | Against go-fast-xml | CPU | Peak memory | Failed | Median | 95th | 99th | Slowest file |
 |---|---|---|---|---|---|---|---|---|---|
-| lxml `itertext` (C, Python) | 2.85 s | 0.68 times | 2.8 s | 312 MB | 8 | 0.07 ms | 0.64 ms | 2.27 ms | 265 ms |
-| `xml.etree.ElementTree` (stdlib) | 3.00 s | 0.71 times | 3.0 s | 163 MB | 13 | 0.07 ms | 0.67 ms | 2.50 ms | 224 ms |
-| **go-fast-xml**, `Text()` | 4.21 s |  | 7.1 s | 309 MB | 1 | 0.11 ms | 1.13 ms | 4.04 ms | 228 ms |
-| Kreuzberg (Rust core, Python) | 15.59 s | 3.70 times | 15.5 s | 321 MB | 0 | 0.31 ms | 4.45 ms | 18.35 ms | 1029 ms |
-| BeautifulSoup, lxml-xml (Python) | 36.13 s | 8.57 times | 36.0 s | 525 MB | 0 | 0.72 ms | 7.73 ms | 38.53 ms | 2864 ms |
-| MarkItDown (Python) | 61.59 s | 14.61 times | 61.3 s | 721 MB | 1 | 3.64 ms | 8.40 ms | 43.40 ms | 2667 ms |
+| lxml `itertext` (C, Python) | 2.84 s | 0.71 times | 2.8 s | 311 MB | 8 | 0.07 ms | 0.64 ms | 2.23 ms | 277 ms |
+| `xml.etree.ElementTree` (stdlib) | 2.98 s | 0.75 times | 3.0 s | 163 MB | 13 | 0.07 ms | 0.66 ms | 2.52 ms | 229 ms |
+| **go-fast-xml**, `Text()` | 3.98 s |  | 6.6 s | 293 MB | 1 | 0.10 ms | 1.04 ms | 3.74 ms | 208 ms |
+| Kreuzberg (Rust core, Python) | 15.43 s | 3.88 times | 15.4 s | 323 MB | 0 | 0.31 ms | 4.39 ms | 17.91 ms | 1010 ms |
+| BeautifulSoup, lxml-xml (Python) | 35.57 s | 8.94 times | 35.5 s | 548 MB | 0 | 0.72 ms | 7.56 ms | 37.26 ms | 2889 ms |
+| MarkItDown (Python) | 60.83 s | 15.28 times | 60.7 s | 724 MB | 1 | 3.62 ms | 8.10 ms | 42.43 ms | 2690 ms |
 
 ### 24 workers
 
 | Tool | Wall | Against go-fast-xml | CPU | Peak memory | Failed | Median | 95th | 99th | Slowest file |
 |---|---|---|---|---|---|---|---|---|---|
-| `xml.etree.ElementTree` (stdlib) | 0.47 s | 0.56 times | 5.5 s | 856 MB | 13 | 0.11 ms | 1.15 ms | 5.73 ms | 252 ms |
-| lxml `itertext` (C, Python) | 0.57 s | 0.68 times | 5.9 s | 1,373 MB | 8 | 0.13 ms | 1.24 ms | 5.07 ms | 328 ms |
-| **go-fast-xml**, `Text()` | 0.84 s |  | 9.8 s | 524 MB | 1 | 0.26 ms | 4.69 ms | 17.77 ms | 367 ms |
-| Kreuzberg (Rust core, Python) | 2.19 s | 2.61 times | 26.3 s | 2,057 MB | 0 | 0.51 ms | 8.11 ms | 33.25 ms | 1129 ms |
-| BeautifulSoup, lxml-xml (Python) | 4.89 s | 5.83 times | 56.3 s | 2,469 MB | 0 | 1.17 ms | 13.85 ms | 80.21 ms | 3266 ms |
-| MarkItDown (Python) | 7.21 s | 8.60 times | 119.0 s | 4,925 MB | 1 | 6.88 ms | 20.40 ms | 122.94 ms | 3356 ms |
+| `xml.etree.ElementTree` (stdlib) | 0.51 s | 0.65 times | 5.5 s | 856 MB | 13 | 0.11 ms | 1.19 ms | 5.63 ms | 273 ms |
+| lxml `itertext` (C, Python) | 0.58 s | 0.75 times | 5.8 s | 1,376 MB | 8 | 0.12 ms | 1.23 ms | 5.51 ms | 332 ms |
+| **go-fast-xml**, `Text()` | 0.77 s |  | 10.0 s | 474 MB | 1 | 0.26 ms | 4.44 ms | 17.08 ms | 343 ms |
+| Kreuzberg (Rust core, Python) | 2.25 s | 2.90 times | 26.7 s | 2,013 MB | 0 | 0.51 ms | 7.99 ms | 33.59 ms | 1190 ms |
+| BeautifulSoup, lxml-xml (Python) | 4.92 s | 6.35 times | 57.2 s | 2,471 MB | 0 | 1.19 ms | 13.97 ms | 79.32 ms | 3288 ms |
+| MarkItDown (Python) | 7.27 s | 9.38 times | 119.5 s | 4,947 MB | 1 | 6.80 ms | 20.05 ms | 119.02 ms | 3465 ms |
 
 lxml, ElementTree and BeautifulSoup give the text of the elements and nothing else; go-fast-xml reads the 26 kinds of document it has profiles for as headings, lists, tables and notes, keeps attribute values as notes, and hands embedded HTML and attachments to other readers, so it does more work per file.
 
@@ -42,9 +42,9 @@ Go's garbage collector can be given more memory for less work with `GOGC` in the
 
 | `GOGC` | One worker | Peak | 24 workers | Peak |
 |---|---|---|---|---|
-| 100 (default) | 4.32 s | 315 MB | 0.81 s | 514 MB |
-| 200 | 3.99 s | 376 MB | 0.76 s | 690 MB |
-| 400 | 4.00 s | 573 MB | 0.74 s | 1,046 MB |
+| 100 (default) | 4.01 s | 312 MB | 0.80 s | 492 MB |
+| 200 | 3.70 s | 296 MB | 0.69 s | 605 MB |
+| 400 | 3.60 s | 569 MB | 0.65 s | 1,169 MB |
 
 ### Accuracy
 

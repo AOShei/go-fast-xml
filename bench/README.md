@@ -8,14 +8,14 @@ go-fast-xml against the tools in use today for the text of XML files: lxml, Pyth
 
 ## What the comparison shows
 
-On 9,335 XML files (348 MB, 24 kinds of document). The other tools were measured on 2026-12-04; go-fast-xml again on 2026-12-05, at v0.13.1 on go-fast-core v0.4.6, since core v0.4.3 writes a paragraph's `Marker` in the text (v0.14.0 changes only `Attrs` keys, not text):
+On 9,335 XML files (348 MB, 24 kinds of document). Every tool measured again on 2026-12-05, go-fast-xml at v0.13.1 on go-fast-core v0.4.6 (v0.14.0 changes only `Attrs` keys, not text):
 
-- **Speed.** With one worker, go-fast-xml reads them in 4.2 s; lxml and ElementTree, which only gather the text of the elements, take 2.9 and 3.0 s. Kreuzberg is 3.7 times slower, BeautifulSoup 8.6 times and MarkItDown 14.6 times. With 24 workers: go-fast-xml 0.84 s, ElementTree 0.47 s, lxml 0.57 s, Kreuzberg 2.2 s.
+- **Speed.** With one worker, go-fast-xml reads them in 4.0 s; lxml and ElementTree, which only gather the text of the elements, take 2.8 and 3.0 s. Kreuzberg is 3.9 times slower, BeautifulSoup 8.9 times and MarkItDown 15.3 times. With 24 workers: go-fast-xml 0.77 s, ElementTree 0.51 s, lxml 0.58 s, Kreuzberg 2.3 s.
   - go-fast-xml does more per file: for the 26 kinds it has profiles for, it gives headings, lists, tables, notes and metadata, each block with its bytes in the file, and hands embedded HTML and attachments to other readers.
-- **Memory.** With 24 workers go-fast-xml peaks at 524 MB; ElementTree 856 MB, lxml 1.4 GB, Kreuzberg 2.1 GB, MarkItDown 4.9 GB.
+- **Memory.** With 24 workers go-fast-xml peaks at 474 MB; ElementTree 856 MB, lxml 1.4 GB, Kreuzberg 2.0 GB, MarkItDown 4.9 GB.
 - **Failures.** go-fast-xml failed on 1 file; lxml on 8 and ElementTree on 13 (files they cannot parse), MarkItDown on 1.
 - **Accuracy.** Everything go-fast-xml gives as text keeps 99.4% of the elements' words (0.994 recall; lxml's own text is the reference). Its `Text()` alone keeps 83.3%: a profile puts a document's metadata (identifiers, dates, publisher, audience) in `Document.Metadata`, not in the body. Of the rest, a feed item's link and date are attributes of its block. Service Public's box labels ("À savoir", "Attention"), a paragraph's `Marker`, are in the text since core v0.4.3 (0.992 and 0.831 before).
-- **`GOGC`.** 200 gives 4.0 s and 0.76 s (peak 690 MB at 24 workers, against 514 MB); the library keeps Go's default.
+- **`GOGC`.** 200 gives 3.7 s and 0.69 s (peak 605 MB at 24 workers, against 492 MB); the library keeps Go's default.
 
 `measure.py`, `run_all_doc.sh` and `score_text.py` are those of go-fast-odf's benchmark; `godoc` is a module of its own, so it is not part of the library's build.
 
