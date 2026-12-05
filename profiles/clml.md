@@ -23,7 +23,8 @@
 | `Pnumber` | label |
 | `Text` | paragraph |
 | `Para`, `BlockText` | transparent |
-| `BlockAmendment`, `BlockExtract` | transparent; every block inside is marked `clml.amendment_context`, `clml.amendment_format`, `clml.amendment_target_class` ... |
+| `BlockAmendment` | transparent; every block inside is marked `clml.amendment_context`, `clml.amendment_format`, `clml.amendment_target_class`, `clml.amendment_target_subclass` |
+| `BlockExtract` | transparent; every block inside is marked `clml.extract_source_class` |
 | `UnorderedList`, `OrderedList`, `ListItem` | list (`ordered` false; `clml.decoration`, `clml.type`), items with `Marker` from `@NumberOverride` |
 | `Tabular` (anchor `@id`), XHTML `table` | table, `rows` model; `thead` rows and `th` header |
 | `Commentary` | `footnote`, anchor `@id`, `clml.commentary_type` (`F`, `I`, `C`, ...) |

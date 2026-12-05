@@ -141,7 +141,7 @@
     {"match": "dd", "as": "item", "attrs": {"nitf.element": "dd"}},
     {"match": "media", "as": "transparent", "mark": {"nitf.media_type": {"attr": "media-type"}, "nitf.style": {"attr": "style"}}},
     {"match": "media/media-reference", "as": "image", "id": {"attr": "source"}, "alt": {"attr": "alternate-text"},
-      "attrs": {"mime-type": {"attr": "mime-type"}, "height": {"attr": "height"}, "width": {"attr": "width"}, "units": {"attr": "units"}, "name": {"attr": "name"}, "data-location": {"attr": "data-location"}, "coding": {"attr": "coding"}, "time": {"attr": "time"}, "time-unit-of-measure": {"attr": "time-unit-of-measure"}, "outcue": {"attr": "outcue"}, "source-credit": {"attr": "source-credit"}, "copyright": {"attr": "copyright"}}},
+      "attrs": {"nitf.mime_type": {"attr": "mime-type"}, "nitf.height": {"attr": "height"}, "nitf.width": {"attr": "width"}, "nitf.units": {"attr": "units"}, "nitf.name": {"attr": "name"}, "nitf.data_location": {"attr": "data-location"}, "nitf.coding": {"attr": "coding"}, "nitf.time": {"attr": "time"}, "nitf.time_unit_of_measure": {"attr": "time-unit-of-measure"}, "nitf.outcue": {"attr": "outcue"}, "nitf.source_credit": {"attr": "source-credit"}, "nitf.copyright": {"attr": "copyright"}}},
     {"match": "media/media-caption", "as": "block", "kind": "caption"},
     {"match": "media/media-producer", "as": "block", "kind": "paragraph", "attrs": {"nitf.field": "media-producer"}},
     {"match": "media/media-metadata", "as": "table", "pairs": "local", "header": ["name", "value"]},

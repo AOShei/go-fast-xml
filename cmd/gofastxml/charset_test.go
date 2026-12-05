@@ -33,3 +33,24 @@ func TestCharsetFlag(t *testing.T) {
 		t.Errorf("JSON: exit %d, out %q", code, out.String())
 	}
 }
+
+// The help of -charset says what the command does with a label it does
+// not decode: it is ignored, with xml.charset_unsupported, not an error.
+func TestCharsetFlagHelp(t *testing.T) {
+	var out, errs bytes.Buffer
+	if code := run(context.Background(), []string{"-h"}, &out, &errs); code != 0 {
+		t.Fatalf("exit %d", code)
+	}
+	help := errs.String()
+	i := strings.Index(help, "-charset")
+	if i < 0 {
+		t.Fatalf("no -charset in %q", help)
+	}
+	line := help[i:]
+	if j := strings.Index(line, "\n  -"); j >= 0 {
+		line = line[:j]
+	}
+	if strings.Contains(line, "is an error") || !strings.Contains(line, "xml.charset_unsupported") {
+		t.Errorf("-charset help %q", line)
+	}
+}

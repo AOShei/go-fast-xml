@@ -2,10 +2,8 @@
 
 **Chosen for:** roots `Invoice`
 (`urn:oasis:names:specification:ubl:schema:xsd:Invoice-2`) and `CreditNote`
-(`...:CreditNote-2`) only. Other UBL documents (orders, despatch advices,
-eForms notices) stay generic. The `cac:`/`cbc:` rules for parties,
-addresses, references, payment and tax are not tied to the root, so that a
-later profile (eForms, item 7 of the note) can reuse them.
+(`...:CreditNote-2`) only. Other UBL documents (orders, despatch advices)
+stay generic; eForms notices are read by `eforms`.
 
 ## Mapping
 

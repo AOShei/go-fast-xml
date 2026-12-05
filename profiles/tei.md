@@ -84,7 +84,7 @@ as character data.
   line or paragraph is in two blocks, the figure between. A `note` there
   follows the block whole.
 - `titleStmt/title`: only the first untyped title fills `Metadata.Title`;
-  a second untyped title is not kept.
+  a second untyped title goes to `Extra["title"]`.
 
 ## Left to generic reading
 

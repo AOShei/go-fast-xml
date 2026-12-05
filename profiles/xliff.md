@@ -41,19 +41,19 @@ by the blocks' `xliff.original`.
 
 ## Left generic or counted
 
-- `xml.unmapped_elements` on dev (files read with xliff, 163,814): all
+Counts over the 565 dev files read with xliff, measured 2026-12-05.
+
+- `xml.unmapped_elements` on dev (files read with xliff, 186,148): all
   in extension namespaces: SDL (`sdl:value`, `tag`, `cxt`, `props`,
   `bpt`, `ept`, `fmt`, `node-def`, `seg-defs`, ...), memoQ, Trados
   "asset" metadata, ITS, Okapi, LISA metrics. They are read generically
   (text as inferred paragraphs, in the `other` column inside a unit;
   attributes as notes): nothing is dropped.
-- `xml.unmapped_attributes` (306,706; 314,042 before the `state`
-  column, the group rows and `alt-trans`'s attributes were read). What is
-  left has no text for a reader, apart from `ph@equiv-text` (823) and
+- `xml.unmapped_attributes` (355,919). What is left has no text for a reader, apart from `ph@equiv-text` (823) and
   `g@equiv-text` (93), see below:
-  - inline-code bookkeeping, identifiers and codes: `mrk@mtype` 41,096,
-    `mrk@mid` 41,082, `ph@id` 30,850, `bpt@id` 30,734, `ept@id` 30,734,
-    `bpt@ctype` 30,519, `ph@x` 19,174, `x@id` 11,321, `ph@ctype` 10,367,
+  - inline-code bookkeeping, identifiers and codes: `mrk@mtype` 41,104,
+    `mrk@mid` 41,082, `ph@id` 32,429, `bpt@id` 31,148, `ept@id` 31,148,
+    `bpt@ctype` 30,541, `ph@x` 19,174, `x@id` 11,321, `ph@ctype` 10,367,
     `g@id` 7,238, `it@ctype`/`id`/`pos` 4,875 each, `x@xid`, `g@ctype`,
     `g@xid`, `bx@id`, `ex@id`, `g@href`, `g@target`;
   - `xml:lang` of `source`/`target` 31,616 (the file's languages are in
@@ -65,9 +65,9 @@ by the blocks' `xliff.original`.
     first); `alt-trans@extype` 7, `alttranstype` 3, `mid` 2;
     `bin-unit@mime-type` 2; `context-group@name`, `count-group@name` 3
     each; `note@annotates` 3, `note@priority` 1 (in a unit);
-  - extension attributes: SDL `file@inputEncoding` 598, ITS
-    `its:version` 454, memoQ timestamps, `status`, `segmentguid`,
-    `segpart` (120 each), Okapi `xliff2-state`, ITS localisation-quality
+  - extension attributes: SDL `file@inputEncoding` 598,
+    `version` 480 (ITS `its:version` and other namespaces' `version`),
+    memoQ timestamps, `status`, `segmentguid`, `segpart` (341 each), Okapi `xliff2-state`, ITS localisation-quality
     references, and single attributes of single files.
   - `ph@equiv-text`, `g@equiv-text`: the text a tool shows for a code
     whose native code (`ph`) or content (`g`) is already written in
@@ -81,8 +81,8 @@ by the blocks' `xliff.original`.
   `profiles/xliff2.md`); 0 errors, 0 Validate failures, 0 panics; blocks
   over the whole set: heading 1,182, table 1,140, paragraph 64,038, note
   (attribute) 212,249, stored 374; `limit.exceeded` 1;
-  `xml.unmapped_elements` 186,156, `xml.unmapped_attributes` 355,919
-  (files read with xliff).
+  `xml.unmapped_elements` 186,148, `xml.unmapped_attributes` 355,919
+  (files read with xliff, measured 2026-12-05).
 - held-out: 334 files, 201 read with xliff, 133 with `xliff2`; 0 errors,
   0 Validate failures; over the whole set: heading 443, table 414,
   paragraph 49,484, note 172,105, stored 135; `limit.exceeded` 1;

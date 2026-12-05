@@ -223,3 +223,44 @@ func TestNitfSelection(t *testing.T) {
 		}
 	}
 }
+
+// The attributes of a media-reference are kept in the image block's
+// Attrs under the profile's prefix (nitf.*), as every other key of the
+// profile, both in NITF and in NITF inside a NewsML-G2 item.
+func TestNitfMediaReferenceKeys(t *testing.T) {
+	const ref = `<media media-type="image"><media-reference source="a.jpg" alternate-text="A" mime-type="image/jpeg" height="10" width="20" source-credit="AP" time-unit-of-measure="s"/></media>`
+	for _, src := range []string{
+		`<nitf><body><body.content>` + ref + `</body.content></body></nitf>`,
+		`<newsItem xmlns="http://iptc.org/std/nar/2006-10-01/" guid="g"><contentSet><inlineXML contenttype="application/nitf+xml"><nitf xmlns="http://iptc.org/std/NITF/2006-10-18/"><body><body.content>` +
+			ref + `</body.content></body></nitf></inlineXML></contentSet></newsItem>`,
+	} {
+		doc, err := ExtractBytes(context.Background(), []byte(src), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := map[string]string{"nitf.mime_type": "image/jpeg", "nitf.height": "10", "nitf.width": "20",
+			"nitf.source_credit": "AP", "nitf.time_unit_of_measure": "s"}
+		found := false
+		for _, p := range doc.Parts {
+			for _, b := range p.Blocks {
+				if b.Kind != gofastcore.KindImage {
+					continue
+				}
+				found = true
+				for k, v := range want {
+					if b.Attrs[k] != v {
+						t.Errorf("%s: Attrs[%q] = %q, want %q (Attrs %v)", doc.Metadata.Extra[ExtraProfile], k, b.Attrs[k], v, b.Attrs)
+					}
+				}
+				for _, k := range []string{"mime-type", "height", "width", "source-credit", "time-unit-of-measure"} {
+					if _, ok := b.Attrs[k]; ok {
+						t.Errorf("%s: unprefixed key %q", doc.Metadata.Extra[ExtraProfile], k)
+					}
+				}
+			}
+		}
+		if !found {
+			t.Errorf("%s: no image block", doc.Metadata.Extra[ExtraProfile])
+		}
+	}
+}

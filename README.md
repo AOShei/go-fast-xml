@@ -2,7 +2,7 @@
 
 Extracts XML documents of any schema into the shared [go-fast-core](https://github.com/AOShei/go-fast-core) document model. Standard library and go-fast modules only.
 
-**Status: v0.13.0 (2026-12-04), on go-fast-core v0.4.4 (schema 0.4).** What changed in each release is in [`CHANGELOG.md`](CHANGELOG.md).
+**Status: v0.14.0 (2026-12-05), on go-fast-core v0.4.5 (schema 0.4).** What changed in each release is in [`CHANGELOG.md`](CHANGELOG.md).
 
 ```go
 import "github.com/AOShei/go-fast-xml" // package gofastxml
@@ -32,7 +32,7 @@ The document is read as a stream, never as a tree: besides the document it retur
 A profile's `document` rule (PROFILE_FORMAT.md section 3) says that an element's content is a document of its own: an RSS `description` holding escaped HTML, an Atom `content type="xhtml"`. The content is handed to `Options.ExtractChild` with the context of the reading, so the child shares the text and decode budgets and the cancellation, and the result is appended to `Document.Children`, in file order. Each text is handed over and dropped at once.
 
 - **What is handed over.** `text/html; charset=utf-8`: the element's character data, unescaped (entities and CDATA resolved), as UTF-8. `application/xhtml+xml; charset=utf-8`: the markup between the start and end tag, the file's bytes when the file is UTF-8, else written back from the decoded text; namespace declarations made outside the element are not added. The bytes count against `Limits.MaxDecodedBytes` before the child reads; at most `MaxCellBytes` (1 MiB) of one element is handed over, a longer content cut there with `limit.exceeded`.
-- **The two links.** The heading of the section the element stands in (an item's title; else the section's first block) carries `Attrs["children"]`: the indexes in `Document.Children` of every document from that section, comma separated. Each child carries `xml.parent_offset` and `xml.parent_length` (the element's bytes in the file, start tag to end tag, as a block's `Loc`), `xml.parent_anchor` (the item's anchor, when it has one) and `xml.parent_element` (the element's path) in `Metadata.Extra`, and its `Source.Name` is short: `item/description#<guid>`. A section that ends with no block at all (an item whose only content was handed over) has no `children` attribute: then the child's own keys are the link.
+- **The two links.** The heading of the section the element stands in (an item's title; else the section's first block) carries `Attrs["children"]`: the numbers in `Document.Children`, from 1 (as core's `AttrChild` numbers a child), of every document from that section, comma separated. Each child carries `xml.parent_offset` and `xml.parent_length` (the element's bytes in the file, start tag to end tag, as a block's `Loc`), `xml.parent_anchor` (the item's anchor, when it has one) and `xml.parent_element` (the element's path) in `Metadata.Extra`, and its `Source.Name` is short: `item/description#<guid>`. A section that ends with no block at all (an item whose only content was handed over) has no `children` attribute: then the child's own keys are the link.
 - **Citing text of a child.** A block of a child is cited by the child's own `Loc` (offsets in the text handed over) within the element at `xml.parent_offset` of the feed file, and by `xml.parent_anchor`.
 - **Without a child extractor** (no `Options.Child`, the depth limit, or the child extractor refused or failed), the child is still listed (the stub `ExtractChild` returns, with its `child.*` warning and the keys above), and the text is also kept in the body as a paragraph with `Attrs["media_type"]`: the markup as text for HTML, the text content for XHTML. No text is lost when go-fast-xml is used alone. When the child was extracted, the body has no block for the element: no text is in the output twice.
 - Past `MaxChildren` (10,000) documents, the text stays in the body as that paragraph, with `limit.exceeded` once saying how many were not handed over. `Options.Parts` leaving a part out leaves its children out.
@@ -50,7 +50,7 @@ gofastxml [flags] file-or-directory...
   -format json|markdown|text  -attributes=false  -o file  -quiet  -version
   -profile NAME|FILE|none  -profiles  -spans  -charset NAME
   -draft-profile schema.xsd
-  -furniture  -stored[=kinds]  -part-markers  -children  -exclude-display[=reasons]
+  -furniture  -stored[=kinds]  -part-markers  -loc-markers  -children  -exclude-display[=reasons]
   -max-input-bytes N  -max-decoded-bytes N  -max-text-bytes N
 ```
 
@@ -70,7 +70,7 @@ A profile is a JSON file that says what a schema's elements mean. How to write o
 
 **How to cite a block.** Every block has `Loc.Offset` and `Loc.Length`, the bytes of the element it was made from in the file, from its start tag to its end tag (a heading: its title element; a table: the table element; an item: the item element; stray text: the text). A table also says where each row came from: `Table.RowLocs` has one location per row, the row element's bytes and its anchor if the profile gives rows one (empty for a header row the profile supplies), so a single row can be cited. `Loc.Anchor` is the identifier the source gives the block (the rule's `anchor`, else `xml:id`); a block without one carries the nearest enclosing identified element's in `Attrs["anchor_parent"]` (`AttrAnchorParent`), so a citation can say "fiche F1199, chapter X" without offsets. The document itself is cited by `Source.Name` and the identifiers each profile copies to `Metadata.Extra` (below). Text moved out of the body (metadata, `Attrs` values, the stored part) has no offsets of its own; a block whose text is an attribute's value says so in `Attrs["attribute"]`. An inline rule's `value` (TEI `pb@n`, Formex `QUOT.START@CODE`) is written in the block's text where its element stands: that text is in the block's span as the attribute, not as character data. Tests check, for every block of every dev file of every profile's corpus, that its text is in the source at its offsets, and that every row location lies inside its table and starts at a tag.
 
-**Warnings of profile reading** (all `info`, on the last part, names with counts, at most 100 names listed):
+**Warnings of profile reading** (`xml.unmapped_elements` info, the other two warning; on the last part, names with counts, at most 100 names listed):
 
 | Code | What happened |
 |---|---|
@@ -82,7 +82,7 @@ Core's `structure.heading_level_clamped` (headings nested deeper than 6), `input
 
 ### The built-in profiles
 
-Each built-in profile but `service-public` has a full note in `profiles/<name>.md`: the mapping table, the `Extra` and `Attrs` keys, how to cite, what is left to generic reading and the versions tested. The sections below summarise them; the note is where the mapping is written down. Service-Public's mapping is written down in its section below, which has no separate note. Every profile's own keys carry its prefix, so they cannot collide with core's keys or another profile's. Every built-in profile reads all the text of its documents; what it has no rule for is read generically and counted in `xml.unmapped_elements`. Notes on each profile's dev set (unmapped elements and attributes) are in its note (Service-Public's in its section).
+Each built-in profile but `service-public` has a full note in `profiles/<name>.md`: the mapping table, the `Extra` and `Attrs` keys, how to cite, what is left to generic reading and the versions tested. The sections below summarise them; the note is where the mapping is written down. Service-Public's mapping is written down in its section below, which has no separate note. Every key a profile names carries its prefix, so it cannot collide with core's keys or another profile's; the exceptions are the file's own qualified names, kept as written (`dc:title`, `ukm:Year`, `lims:fid`), and the core keys a rule sets (a code block's `language`, a comment's `author` and `date`, `media_type`). `TestProfileKeysPrefixed` checks it. Every built-in profile reads all the text of its documents; what it has no rule for is read generically and counted in `xml.unmapped_elements`. Notes on each profile's dev set (unmapped elements and attributes) are in its note (Service-Public's in its section).
 
 #### Akoma Ntoso (`akn`)
 
@@ -401,7 +401,7 @@ Profiles: `TestProfile*` read small synthetic documents with one synthetic profi
 
 ## Speed
 
-Against the tools in use today (lxml, ElementTree, BeautifulSoup, Kreuzberg, MarkItDown) on 9,335 XML files of 24 kinds, see [`bench/`](bench/README.md): 4.3 s with one worker and 0.81 s with 24, against 2.9 and 0.57 s for lxml, which only gathers the elements' text; Kreuzberg 3.6 times slower; everything go-fast-xml gives as text keeps 99.2% of the elements' words.
+Against the tools in use today (lxml, ElementTree, BeautifulSoup, Kreuzberg, MarkItDown) on 9,335 XML files of 24 kinds, see [`bench/`](bench/README.md): 4.2 s with one worker and 0.84 s with 24, against 2.9 and 0.57 s for lxml, which only gathers the elements' text; Kreuzberg 3.7 times slower; everything go-fast-xml gives as text keeps 99.4% of the elements' words.
 
 Measured on a Ryzen 9 9900X (a shared machine), Go 1.27.3, one thread (`-cpu 1`), two to three runs each; user CPU (`user-s/op`) is reported by the batch benchmark because wall time is noisy there.
 

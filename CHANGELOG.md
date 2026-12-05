@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.14.0 (2026-12-05)
+
+- **The attributes of an NITF `media-reference` carry the profile's prefix** (`nitf.`, also for NITF inside a NewsML-G2 item, whose NITF rules are `nitf`'s): the image block's `Attrs` keys `mime-type`, `height`, `width`, `units`, `name`, `data-location`, `coding`, `time`, `time-unit-of-measure`, `outcue`, `source-credit`, `copyright` are now `nitf.mime_type`, `nitf.height`, `nitf.width`, `nitf.units`, `nitf.name`, `nitf.data_location`, `nitf.coding`, `nitf.time`, `nitf.time_unit_of_measure`, `nitf.outcue`, `nitf.source_credit`, `nitf.copyright`, so that no key of a profile can collide with core's (`name`) or another profile's. **Changes output** (JSON) of NITF images with those attributes: on the dev set, 2 image blocks of 2 `xml-nitf` files; none in `xml-newsml`. `TestNitfMediaReferenceKeys`; `TestProfileKeysPrefixed` checks every built-in profile's keys.
+- The command's help for `-charset` says that a label naming no encoding decoded here is ignored, with `xml.charset_unsupported`, as the command does (it said "an error"). `TestCharsetFlagHelp`.
+- Documentation brought in line with the code: the severities of `xml.unmapped_attributes` and `xml.skipped_elements` (warning), `Attrs["children"]` numbered from 1, `-loc-markers` in the command's synopsis, and the notes of `dita`, `tei`, `clml`, `s1000d`, `ubl` and `xliff` (re-measured counts).
+- Benchmark: go-fast-xml measured again (v0.13.1 on go-fast-core v0.4.6, 2026-12-05): its text now has a paragraph's `Marker` (core v0.4.3), so Service Public's box labels count; everything it gives as text keeps 99.4% of the elements' words (was 99.2%). `bench/README.md` and `bench/comparison.md` no longer say the renderers leave the marker out.
+
 ## v0.13.1 (2026-12-04)
 
 - Pins go-fast-core v0.4.5: non-ASCII text is cleaned in whole stretches (French text about a fifth faster to clean, CJK text twice as fast); output unchanged (Markdown and text the same as v0.13.0 over 250 dev files).

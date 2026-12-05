@@ -124,8 +124,7 @@ for s in SETS:
           "categories) in `Document.Metadata`, not in the body: `Text()` leaves it out, and so scores lower on recall. The "
           "second row is everything it gives as text, metadata's strings and the body with stored data "
           "(`bench/godoc` with `GODOC_ALL=1`). What that still leaves out: values it keeps as attributes of a block "
-          "(a feed item's link and date), and the label of a box it keeps as the block's marker (\"À savoir\", "
-          "\"Attention\" in Service Public's pages), which the text renderers do not write for a paragraph.\n")
+          "(a feed item's link and date).\n")
     print("| Tool | Recall | Precision | F1 |")
     print("|---|---|---|---|")
     for k, v in sorted(sc["tools"].items(), key=lambda kv: -kv[1]["recall"]):
