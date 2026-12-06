@@ -134,14 +134,11 @@ func (c *transCase) sourceText(data []byte, used map[string]bool) (string, error
 	}
 }
 
-// docText is jatsDocText without the header rows of tables: the
-// profile's words or attribute values (TMX languages), not character data.
-// No list is ever in a cell of these profiles, so a cell's text is taken
-// as it is (jatsDocText drops "1. " at a line's start as a list number).
-func transDocText(doc *gofastcore.Document) string { return transDocTextN(doc, 0) }
-
-// transDocTextN is transDocText with n leading attribute columns, when n
-// is not 0.
+// transDocTextN is jatsDocText without the header rows of tables, and
+// with n leading attribute columns when n is not 0: the profile's words
+// or attribute values (TMX languages), not character data. No list is
+// ever in a cell of these profiles, so a cell's text is taken as it is
+// (jatsDocText drops "1. " at a line's start as a list number).
 func transDocTextN(doc *gofastcore.Document, n int) string {
 	var b strings.Builder
 	for _, p := range doc.Parts {
