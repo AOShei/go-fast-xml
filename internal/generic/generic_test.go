@@ -46,12 +46,12 @@ func TestQueueBoundAtStart(t *testing.T) {
 	}
 	b.WriteString("t")
 	b.WriteString(strings.Repeat("</e>", 40))
-	g, part := run(t, b.String())
+	_, part := run(t, b.String())
 	if len(part.Blocks) != 40*1000+1 {
 		t.Errorf("%d blocks", len(part.Blocks))
 	}
 	const budget = 1 << 20
-	g, part = runWith(t, b.String(), gofastcore.Limits{MaxTextBytes: budget})
+	g, part := runWith(t, b.String(), gofastcore.Limits{MaxTextBytes: budget})
 	if cost := g.peak * gofastcore.BlockCost; cost > budget+1000*gofastcore.BlockCost {
 		t.Errorf("queue reached %d blocks under a budget of %d bytes", g.peak, budget)
 	}

@@ -183,10 +183,9 @@ const (
 )
 
 type held struct {
-	block   gofastcore.Block
-	dupOf   string
-	key     string
-	inStore bool
+	block gofastcore.Block
+	dupOf string
+	key   string
 }
 
 type frame struct {
