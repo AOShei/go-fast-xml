@@ -85,8 +85,6 @@ func lolDoc(levels, fan int) []byte {
 }
 
 func TestBillionLaughs(t *testing.T) {
-	var before runtime.MemStats
-	runtime.ReadMemStats(&before)
 	doc := timed(t, lolDoc(9, 10), nil, 2*time.Second)
 	if !hasLimit(doc, "entity references kept as written") {
 		t.Errorf("warnings %+v", doc.Parts[0].Warnings)
@@ -127,6 +125,37 @@ func TestQuadraticBlowup(t *testing.T) {
 	}
 	if limit := EntityExpansionBase + EntityExpansionRatio*b.Len() + 4*b.Len(); text > limit {
 		t.Errorf("%d bytes of text, more than %d", text, limit)
+	}
+}
+
+// TestEntityBlocksTakeDecodeBudget: the blocks a replacement read as
+// markup makes take BlockCost each from the decode budget, besides the
+// replacement's bytes; once the budget has no room left for a
+// replacement, it and every one after it are kept as written. Twenty
+// references to 100 paragraphs (900 bytes) fit a budget of 30,000 bytes
+// by their bytes alone (18,000); with the blocks (13,700 a reference)
+// the budget pays for three, and the rest are kept.
+func TestEntityBlocksTakeDecodeBudget(t *testing.T) {
+	src := []byte("<!DOCTYPE r [<!ENTITY e \"" + strings.Repeat("<p>ab</p>", 100) + "\">]><r>" +
+		strings.Repeat("<s>&e;</s>", 20) + "</r>")
+	count := func(doc *gofastcore.Document) (paras, kept int) {
+		for _, b := range doc.Parts[0].Blocks {
+			switch b.Text {
+			case "ab":
+				paras++
+			case "&e;":
+				kept++
+			}
+		}
+		return
+	}
+	doc := timed(t, src, nil, time.Second)
+	if paras, kept := count(doc); paras != 2000 || kept != 0 || hasLimit(doc, "entity references kept as written") {
+		t.Errorf("default budget: %d paragraphs, %d references kept", paras, kept)
+	}
+	doc = timed(t, src, &gofastcore.Options{Limits: gofastcore.Limits{MaxDecodedBytes: 30_000}}, time.Second)
+	if paras, kept := count(doc); paras != 300 || kept != 17 || !hasLimit(doc, "entity references kept as written") {
+		t.Errorf("decode budget of 30,000 bytes: %d paragraphs, %d references kept; %v", paras, kept, doc.AllWarnings())
 	}
 }
 

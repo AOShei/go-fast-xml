@@ -93,6 +93,14 @@ type Out struct {
 	// will hold (see Append).
 	Size int64
 	Pos  func() int64
+	// grownAt is where reading was when the part last grew.
+	grownAt int64
+	// Scanner, when set, is the scanner of the reading: Append counts in
+	// EntityBlocks the blocks it appends while the scanner reads the
+	// replacement of an entity reference, which the decode budget pays
+	// for (README, Entities).
+	Scanner      *xmlscan.Scanner
+	EntityBlocks int64
 	// UTF8: the file is UTF-8, its bytes the text's (see WordMark).
 	UTF8 bool
 }
@@ -151,6 +159,9 @@ func (o *Out) Append(b gofastcore.Block) {
 		o.Part.Blocks = blocks
 	}
 	o.Part.Blocks = append(o.Part.Blocks, b)
+	if o.Scanner != nil && o.Scanner.InEntity() {
+		o.EntityBlocks++
+	}
 }
 
 // growTo returns the room for blocks a full part of n blocks is given:
@@ -161,9 +172,17 @@ func (o *Out) Append(b gofastcore.Block) {
 // input's size gives that room in about one step, and doubling bounds
 // what a part that ends before the input does (a part of a profile's
 // document) is given beyond its blocks.
+//
+// The input says nothing when reading has not moved in it since the part
+// last grew: the blocks come from the replacement of one entity
+// reference, read in place of the reference's few bytes. The part then
+// grows by a quarter, as append would, not by what those bytes would
+// say: an entity of markup referred to from early in a file would
+// otherwise double the part every time.
 func (o *Out) growTo(n int) int {
 	room := n + n/4
-	if pos := o.Pos(); pos > 0 && pos < o.Size {
+	if pos := o.Pos(); pos > 0 && pos < o.Size && pos != o.grownAt {
+		o.grownAt = pos
 		want := float64(n) * float64(o.Size) / float64(pos) * 9 / 8
 		room = int(min(max(float64(room), want), float64(2*n)))
 	}
@@ -250,6 +269,12 @@ type flags struct {
 	lead, trail bool  // the paragraph's text began or ended with white space
 	space       bool  // white space follows the block
 	text        int32 // white space kept as written: Generic.spaces[text-1]
+	// elem says that the paragraph is an element's, path its
+	// Attrs[AttrElement]: the paragraph is given its Attrs when it is
+	// written out, not while it waits, so that one an ancestor takes in
+	// costs no map.
+	elem bool
+	path string
 }
 
 // Generic is the generic consumer. It implements xmlread.Handler.
@@ -478,6 +503,20 @@ func (g *Generic) becomeText(d int, at int64) {
 	g.out.Part.Blocks = g.out.Part.Blocks[:g.qBase+f.qStart]
 	g.queue = g.queue[:f.qStart]
 	g.queueEmptied()
+	g.release()
+}
+
+// release lets go of the room for blocks that an element taking in the
+// blocks of its children left empty, when it is most of the part's room
+// and more than a first room (MaxBlocksHint): the part keeps a quarter
+// more than its blocks, and one for the block being built.
+func (g *Generic) release() {
+	blocks := g.out.Part.Blocks
+	n := len(blocks)
+	if free := cap(blocks) - n; free <= n || free <= MaxBlocksHint {
+		return
+	}
+	g.out.Part.Blocks = append(make([]gofastcore.Block, 0, n+n/4+1), blocks...)
 }
 
 // queueEmptied lets go of the white space that waited, once nothing waits.
@@ -494,7 +533,11 @@ func (g *Generic) emitOwner(end int64) {
 	f := g.frameAt(g.owner)
 	lead, trail := g.b.Lead(), g.b.Trail()
 	if text := g.b.String(); text != "" {
-		g.enqueue(item{block: g.paragraph(f, text, end), flags: flags{para: true, lead: lead, trail: trail}})
+		it := item{block: g.paragraph(f, text, end), flags: flags{para: true, lead: lead, trail: trail}}
+		if f.el != nil {
+			it.elem, it.path = true, g.path(g.owner)
+		}
+		g.enqueue(it)
 	}
 	for _, b := range g.after {
 		g.enqueue(item{block: b})
@@ -508,13 +551,10 @@ func (g *Generic) emitOwner(end int64) {
 	g.owner = -1
 }
 
+// paragraph is the owner's block, without its Attrs: flush gives them.
 func (g *Generic) paragraph(f *frame, text string, end int64) gofastcore.Block {
-	b := gofastcore.Block{Kind: gofastcore.KindParagraph, Origin: gofastcore.OriginInferred, Text: text,
+	return gofastcore.Block{Kind: gofastcore.KindParagraph, Origin: gofastcore.OriginInferred, Text: text,
 		Loc: gofastcore.Location{Offset: g.blockAt, Length: max(end-g.blockAt, 0), Anchor: f.anchor}}
-	if f.el != nil {
-		b.Attrs = map[string]string{AttrElement: g.path(g.owner)}
-	}
-	return b
 }
 
 // Comment implements xmlread.Handler.
@@ -606,6 +646,9 @@ func (g *Generic) flush(force bool) {
 	for i := range n {
 		b := &blocks[g.qBase+i]
 		g.qSize -= g.cost(b, g.queue[i])
+		if g.queue[i].elem {
+			b.Attrs = map[string]string{AttrElement: g.queue[i].path}
+		}
 		if !g.out.charge(b) {
 			continue
 		}

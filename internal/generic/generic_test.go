@@ -109,3 +109,35 @@ func TestGrowTo(t *testing.T) {
 		}
 	}
 }
+
+// TestGrowToInPlace: a part that fills again before reading has moved in
+// the input (its blocks come from one entity reference's replacement)
+// grows by a quarter, not by what the position would say.
+func TestGrowToInPlace(t *testing.T) {
+	o := &Out{Size: 1 << 20, Pos: func() int64 { return 1000 }}
+	if got := o.growTo(1000); got != 2000 {
+		t.Errorf("first growTo(1000) = %d, want 2000", got)
+	}
+	if got := o.growTo(2000); got != 2500 {
+		t.Errorf("growTo(2000) at the same position = %d, want 2500", got)
+	}
+}
+
+// TestReleaseAfterTakingIn: an element that takes in the blocks of its
+// children, waiting in the part, lets go of the room they had; the
+// paragraphs taken in were given no Attrs, the one written has its
+// element path.
+func TestReleaseAfterTakingIn(t *testing.T) {
+	src := "<r>" + strings.Repeat("<p>x</p>", 10000) + "t</r>"
+	g, part := run(t, src)
+	if len(part.Blocks) != 1 || cap(part.Blocks) > 2 {
+		t.Fatalf("%d blocks, room for %d", len(part.Blocks), cap(part.Blocks))
+	}
+	if g.peak < 10000 {
+		t.Errorf("the queue held %d blocks", g.peak)
+	}
+	b := part.Blocks[0]
+	if b.Text != strings.Repeat("x", 10000)+"t" || len(b.Attrs) != 1 || b.Attrs[AttrElement] != "r" {
+		t.Errorf("block %q, attrs %v", b.Text[:min(len(b.Text), 20)], b.Attrs)
+	}
+}

@@ -34,7 +34,9 @@ const (
 	// DefaultMaxInputBytes bounds the size of the file.
 	DefaultMaxInputBytes = 4 << 30
 	// DefaultMaxDecodedBytes bounds the bytes entity expansion may
-	// produce, with the documents a caller embeds this one in.
+	// produce, with BlockCost for every block made from them, and the
+	// documents handed on, with the documents a caller embeds this one
+	// in.
 	DefaultMaxDecodedBytes = 1 << 30
 )
 
@@ -54,7 +56,8 @@ const (
 	// EntityExpansionBase and EntityExpansionRatio bound the bytes entity
 	// expansion may produce in one document: EntityExpansionBase plus
 	// EntityExpansionRatio times the size of the input, and never more
-	// than the decode budget (Limits.MaxDecodedBytes) has left.
+	// than the decode budget (Limits.MaxDecodedBytes) has left, which
+	// also pays BlockCost for every block made from a replacement.
 	EntityExpansionBase  = 1 << 20
 	EntityExpansionRatio = 8
 	// MaxCellBytes bounds a text that is not a block of its own: a table
@@ -318,36 +321,55 @@ func (e *Extractor) extract(ctx context.Context, r io.ReaderAt, size int64, opts
 	}
 	expansion = min(expansion, max(decode.Left(), 0))
 
+	// What entity expansion makes is taken from the decode budget as it
+	// goes (settle): the bytes of the replacements read, and BlockCost for
+	// every block made from them, for a replacement read as markup can
+	// make a block of a few bytes over and over. A replacement the budget
+	// has no room left for is refused (allow), and so is every one after
+	// it, kept as written.
+	var (
+		rd                    *xmlread.Reader
+		out                   *generic.Out
+		expTaken, blocksTaken int64
+	)
+	settle := func() {
+		exp := rd.Scanner().Stats.Expanded
+		decode.Take(exp - expTaken)
+		expTaken = exp
+		decode.Take((out.EntityBlocks - blocksTaken) * gofastcore.BlockCost)
+		blocksTaken = out.EntityBlocks
+	}
+	allow := func(n int) bool {
+		settle()
+		return decode.Left() >= int64(n)
+	}
+
 	dec := xmlenc.NewReader(io.NewSectionReader(r, int64(enc.Skip), size-int64(enc.Skip)), enc)
 	scan := xmlscan.Options{ExpansionLimit: expansion, MaxTokenBytes: tagBytes, BufferSize: min(xmlscan.DefaultBufferSize, tagBytes)}
 	if enc.UTF8 {
 		scan.BaseOffset = int64(enc.Skip)
 	}
-	var rd *xmlread.Reader
 	if whole != nil {
-		rd = xmlread.NewBytes(ctx, whole, xmlread.Options{Scan: scan})
+		rd = xmlread.NewBytes(ctx, whole, xmlread.Options{Scan: scan, Allow: allow})
 	} else {
-		rd = xmlread.New(ctx, dec, xmlread.Options{Scan: scan})
+		rd = xmlread.New(ctx, dec, xmlread.Options{Scan: scan, Allow: allow})
 	}
 
 	doc := gofastcore.New("xml")
 	doc.Source.Name, doc.Source.Size, doc.Source.MIME = o.Name, size, "application/xml"
 	part := &gofastcore.Part{Kind: gofastcore.PartBody, Number: 1}
-	out := &generic.Out{Part: part, Budget: text, Hint: generic.BlocksHint(size), UTF8: enc.UTF8,
-		Size: size, Pos: rd.Offset}
+	out = &generic.Out{Part: part, Budget: text, Hint: generic.BlocksHint(size), UTF8: enc.UTF8,
+		Size: size, Pos: rd.Offset, Scanner: rd.Scanner()}
 	g := generic.New(out, generic.Options{NoAttributes: e.Attributes == AttributesNone})
 	d := &dispatch{x: e, out: out, g: g, h: g, forced: forced, none: none,
 		opts: engineOptions(&o)}
 	maxParts := gofastcore.ResolveLimit(int64(o.Limits.MaxParts), engine.MaxParts)
-	var expTaken int64 // entity expansion taken from the decode budget
-	childCut := 0      // children not read: the decode budget was spent
+	childCut := 0 // children not read: the decode budget was spent
 	d.opts.MaxChildren = maxChildren
 	d.opts.PartWanted = func(n int) bool { return o.Parts.Contains(n) && int64(n) <= maxParts }
 	d.opts.Child = func(name, mt string, data []byte, owned bool) (*gofastcore.Document, bool) {
 		// The decode budget says what is left before the child reads.
-		exp := rd.Scanner().Stats.Expanded
-		decode.Take(exp - expTaken)
-		expTaken = exp
+		settle()
 		var c *gofastcore.Document
 		if decode.Take(int64(len(data))) {
 			var src io.ReaderAt = bytes.NewReader(data)
@@ -380,7 +402,7 @@ func (e *Extractor) extract(ctx context.Context, r io.ReaderAt, size int64, opts
 	}
 	d.Finish(rd.Offset())
 	stats := rd.Scanner().Stats
-	decode.Take(stats.Expanded - expTaken)
+	settle()
 	rep := &rd.Report
 	if rep.Elements == 0 {
 		if errors.Is(runErr, xmlscan.ErrTokenTooLarge) {
