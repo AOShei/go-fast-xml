@@ -50,7 +50,7 @@ func TestDeepNesting(t *testing.T) {
 	if !hasLimit(doc, "elements nested too deep read as part of their ancestor") {
 		t.Errorf("warnings %+v", doc.Parts[0].Warnings)
 	}
-	if bs := doc.Parts[0].Blocks; len(bs) != 1 || bs[0].Text != "deep" || len(bs[0].Attrs[AttrElement]) > MaxPathBytes {
+	if bs := doc.Parts[0].Blocks; len(bs) != 1 || bs[0].Text != "deep" || len(bs[0].Loc.Element) > MaxPathBytes {
 		t.Errorf("blocks %d", len(bs))
 	}
 }
@@ -304,7 +304,7 @@ func TestNameAndValueBounds(t *testing.T) {
 	name := strings.Repeat("m", 200)
 	src = strings.Repeat("<"+name+">", 30) + "t" + strings.Repeat("</"+name+">", 30)
 	doc = timed(t, []byte(src), nil, time.Second)
-	if p := doc.Parts[0].Blocks[0].Attrs[AttrElement]; len(p) > MaxPathBytes || !hasLimit(doc, "paths of element names") {
+	if p := doc.Parts[0].Blocks[0].Loc.Element; len(p) > MaxPathBytes || !hasLimit(doc, "paths of element names") {
 		t.Errorf("path of %d bytes, warnings %+v", len(p), doc.Parts[0].Warnings)
 	}
 }

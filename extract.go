@@ -66,9 +66,10 @@ const (
 	// never cut by size: it is bounded only by the text budget
 	// (Limits.MaxTextBytes), which truncates it with limit.exceeded.
 	MaxCellBytes = generic.MaxCellBytes
-	// MaxNameBytes bounds an element or attribute name in Attrs.
+	// MaxNameBytes bounds an element or attribute name in Attrs and
+	// Loc.Element.
 	MaxNameBytes = generic.MaxNameBytes
-	// MaxPathBytes bounds Attrs["element"].
+	// MaxPathBytes bounds Loc.Element.
 	MaxPathBytes = generic.MaxPathBytes
 	// MaxValueBytes bounds an attribute note and an anchor.
 	MaxValueBytes = generic.MaxValueBytes
@@ -98,9 +99,6 @@ const (
 
 // Keys of Block.Attrs and Metadata.Extra this library writes.
 const (
-	// AttrElement is the path of element names from the root, as
-	// written, joined with "/", on every block made from an element.
-	AttrElement = generic.AttrElement
 	// AttrAttribute is the name of the attribute an attribute note holds.
 	AttrAttribute = generic.AttrAttribute
 

@@ -42,9 +42,9 @@ func lines(doc *gofastcore.Document) string {
 		case bl.Kind == gofastcore.KindNote && bl.Attrs[gofastcore.AttrStored] != "":
 			fmt.Fprintf(&b, "comment %q\n", bl.Text)
 		case bl.Kind == gofastcore.KindNote:
-			fmt.Fprintf(&b, "@%s %q (%s)\n", bl.Attrs[AttrAttribute], bl.Text, bl.Attrs[AttrElement])
+			fmt.Fprintf(&b, "@%s %q (%s)\n", bl.Attrs[AttrAttribute], bl.Text, bl.Loc.Element)
 		default:
-			fmt.Fprintf(&b, "%s %q (%s)", bl.Kind, bl.Text, bl.Attrs[AttrElement])
+			fmt.Fprintf(&b, "%s %q (%s)", bl.Kind, bl.Text, bl.Loc.Element)
 			if bl.Continued {
 				b.WriteString(" continued")
 			}

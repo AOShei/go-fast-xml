@@ -34,10 +34,10 @@ import (
 // Fixed bounds. What they cut is reported with limit.exceeded.
 const (
 	// MaxNameBytes bounds an element or attribute name as it appears in
-	// Attrs.
+	// Attrs and Loc.Element.
 	MaxNameBytes = 256
-	// MaxPathBytes bounds Attrs["element"], the path of names from the
-	// root: MaxNameBytes times 16.
+	// MaxPathBytes bounds Loc.Element, the path of names from the root:
+	// MaxNameBytes times 16.
 	MaxPathBytes = MaxNameBytes * 16
 	// MaxValueBytes bounds the text of an attribute's note and an anchor.
 	MaxValueBytes = 1 << 20
@@ -57,9 +57,6 @@ const (
 
 // Keys of Block.Attrs this library writes.
 const (
-	// AttrElement is the path of element names from the root, as written
-	// (prefixes included), joined with "/".
-	AttrElement = "element"
 	// AttrAttribute is the name of the attribute an attribute note holds,
 	// as written.
 	AttrAttribute = "attribute"
@@ -121,7 +118,7 @@ func (o *Out) charge(b *gofastcore.Block) bool {
 	if o.Stopped {
 		return false
 	}
-	if !o.Budget.Take(gofastcore.BlockCost + len(b.Text) + len(b.Attrs[AttrElement])) {
+	if !o.Budget.Take(gofastcore.BlockCost + len(b.Text) + len(b.Loc.Element)) {
 		o.Stopped = true
 		return false
 	}
@@ -270,9 +267,8 @@ type flags struct {
 	space       bool  // white space follows the block
 	text        int32 // white space kept as written: Generic.spaces[text-1]
 	// elem says that the paragraph is an element's, path its
-	// Attrs[AttrElement]: the paragraph is given its Attrs when it is
-	// written out, not while it waits, so that one an ancestor takes in
-	// costs no map.
+	// Loc.Element: the paragraph is given it when it is written out, not
+	// while it waits, as an ancestor may take the paragraph in.
 	elem bool
 	path string
 }
@@ -647,7 +643,7 @@ func (g *Generic) flush(force bool) {
 		b := &blocks[g.qBase+i]
 		g.qSize -= g.cost(b, g.queue[i])
 		if g.queue[i].elem {
-			b.Attrs = map[string]string{AttrElement: g.queue[i].path}
+			b.Loc.Element = g.queue[i].path
 		}
 		if !g.out.charge(b) {
 			continue
@@ -682,7 +678,7 @@ func (g *Generic) Finish(end int64) {
 	g.flush(true)
 }
 
-// path returns Attrs["element"] for the element at depth d.
+// path returns Loc.Element for the element at depth d.
 // The paths of the ancestors are made first, from the outermost one not
 // yet made, in a loop: nesting does not recurse.
 func (g *Generic) path(d int) string {
@@ -805,8 +801,8 @@ func (g *Generic) attrNotes(d int, dst []gofastcore.Block) []gofastcore.Block {
 		}
 		dst = append(dst, gofastcore.Block{Kind: gofastcore.KindNote, Origin: gofastcore.OriginInferred, Text: text,
 			Attrs: map[string]string{gofastcore.AttrNoteType: gofastcore.NoteAttribute,
-				AttrAttribute: CleanName(name, &g.out.Clean), AttrElement: g.path(d)},
-			Loc: gofastcore.Location{Offset: e.Start, Length: e.End - e.Start}})
+				AttrAttribute: CleanName(name, &g.out.Clean)},
+			Loc: gofastcore.Location{Offset: e.Start, Length: e.End - e.Start, Element: g.path(d)}})
 	}
 	return dst
 }

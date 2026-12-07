@@ -50,7 +50,7 @@ func TestNewsmlSelection(t *testing.T) {
 }
 
 // TestNewsmlUnmappedPaths logs, over dev, the paths of the elements read
-// generically (an inferred block's Attrs["element"]), with counts.
+// generically (an inferred block's Loc.Element), with counts.
 func TestNewsmlUnmappedPaths(t *testing.T) {
 	dir := jatsCorpusDir("dev", "xml-newsml")
 	if dir == "" {
@@ -64,7 +64,7 @@ func TestNewsmlUnmappedPaths(t *testing.T) {
 		}
 		for _, p := range res.doc.Parts {
 			for _, b := range p.Blocks {
-				if e := b.Attrs["element"]; e != "" {
+				if e := b.Loc.Element; e != "" {
 					if i := strings.Index(e, "/"); i >= 0 {
 						e = e[i+1:]
 					}
