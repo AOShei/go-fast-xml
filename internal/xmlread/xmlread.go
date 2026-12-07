@@ -136,6 +136,13 @@ type Report struct {
 // Options configures a reading.
 type Options struct {
 	Scan xmlscan.Options
+	// Allow, when set, is asked before the replacement of an internal
+	// entity, of n bytes, is read in place of a reference. Once it
+	// reports false, that reference and every expanding one after it
+	// are kept as written and counted in the scanner's
+	// Stats.EntitiesCut, as the scanner does when its own bounds refuse
+	// one (Options.Scan.ExpansionLimit, MaxEntityDepth).
+	Allow func(n int) bool
 }
 
 // Reader reads one document.
@@ -148,12 +155,15 @@ type Reader struct {
 	ents   map[string][]byte
 	Report Report
 	ctx    context.Context
+	allow  func(n int) bool
+	// refused is set once allow has refused an expansion.
+	refused bool
 }
 
 // New returns a Reader of the decoded text r. ExpansionLimit in opts
 // bounds entity expansion.
 func New(ctx context.Context, r io.Reader, opts Options) *Reader {
-	rd := &Reader{names: map[string]string{}, ctx: ctx}
+	rd := &Reader{names: map[string]string{}, ctx: ctx, allow: opts.Allow}
 	so := opts.Scan
 	scanOptions(&so)
 	so.Resolve, so.Interrupt = rd.resolve, ctx.Err
@@ -176,7 +186,7 @@ func scanOptions(so *xmlscan.Options) {
 
 // NewBytes is New for text in memory.
 func NewBytes(ctx context.Context, data []byte, opts Options) *Reader {
-	rd := &Reader{names: map[string]string{}, ctx: ctx}
+	rd := &Reader{names: map[string]string{}, ctx: ctx, allow: opts.Allow}
 	so := opts.Scan
 	scanOptions(&so)
 	so.Resolve, so.Interrupt = rd.resolve, ctx.Err
@@ -229,6 +239,11 @@ func (r *Reader) resolve(name []byte) ([]byte, xmlscan.Resolution) {
 		if e, ok := d.Entities[string(name)]; ok {
 			if e.External {
 				r.Report.External[RefExternalEntity]++
+				return nil, xmlscan.Keep
+			}
+			if r.refused || r.allow != nil && !r.allow(len(e.Value)) {
+				r.refused = true
+				r.s.Stats.EntitiesCut++
 				return nil, xmlscan.Keep
 			}
 			return e.Value, xmlscan.Expand
