@@ -558,7 +558,7 @@ func (e *Engine) flushWaiting(f *frame) {
 			b.Kind = gofastcore.KindNote
 			attrs[gofastcore.AttrNoteType] = gofastcore.NoteAttribute
 			attrs[generic.AttrAttribute] = generic.CleanName(generic.CutString(w.attr, generic.MaxNameBytes), &e.scratch)
-			attrs[generic.AttrElement] = w.path
+			b.Loc.Element = w.path
 		case r != nil && r.As == profile.AsBlock && r.Kind == gofastcore.KindParagraph:
 		case r != nil && r.As == profile.AsNote:
 			b.Kind = gofastcore.KindNote

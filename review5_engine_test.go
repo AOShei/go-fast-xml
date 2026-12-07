@@ -120,7 +120,7 @@ func TestReview5DoctypeUnclosedPI(t *testing.T) {
 		}
 		found := false
 		for _, b := range doc.Parts[0].Blocks {
-			found = found || b.Text == "Hello" && b.Attrs[AttrElement] == "r/p"
+			found = found || b.Text == "Hello" && b.Loc.Element == "r/p"
 		}
 		if !found {
 			t.Errorf("%s: no paragraph \"Hello\" of element r/p", src)

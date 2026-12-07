@@ -64,7 +64,7 @@ func TestQueueBoundAtStart(t *testing.T) {
 func TestDeepPath(t *testing.T) {
 	src := strings.Repeat("<a>", 500) + "t" + strings.Repeat("</a>", 500)
 	_, part := run(t, src)
-	if len(part.Blocks) != 1 || len(part.Blocks[0].Attrs[AttrElement]) > MaxPathBytes {
+	if len(part.Blocks) != 1 || len(part.Blocks[0].Loc.Element) > MaxPathBytes {
 		t.Errorf("%d blocks", len(part.Blocks))
 	}
 }
@@ -137,7 +137,7 @@ func TestReleaseAfterTakingIn(t *testing.T) {
 		t.Errorf("the queue held %d blocks", g.peak)
 	}
 	b := part.Blocks[0]
-	if b.Text != strings.Repeat("x", 10000)+"t" || len(b.Attrs) != 1 || b.Attrs[AttrElement] != "r" {
+	if b.Text != strings.Repeat("x", 10000)+"t" || len(b.Attrs) != 0 || b.Loc.Element != "r" {
 		t.Errorf("block %q, attrs %v", b.Text[:min(len(b.Text), 20)], b.Attrs)
 	}
 }

@@ -6,6 +6,7 @@ import (
 	"encoding/xml"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"sort"
@@ -269,19 +270,35 @@ func patentExtra(t *testing.T, doc *gofastcore.Document, want map[string]string)
 	}
 }
 
+// shownAttrs is a block's Attrs with its Loc.Element as "element", the
+// key the path had before it had a field, so that one line of a test's
+// text shows both.
+func shownAttrs(x *gofastcore.Block) map[string]string {
+	if x.Loc.Element == "" {
+		return x.Attrs
+	}
+	m := maps.Clone(x.Attrs)
+	if m == nil {
+		m = map[string]string{}
+	}
+	m["element"] = x.Loc.Element
+	return m
+}
+
 // patentAttrs writes the blocks with their anchors and Attrs, one line
 // each, for exact comparison.
 func patentAttrs(bs []gofastcore.Block) string {
 	var b strings.Builder
 	for _, x := range bs {
-		keys := make([]string, 0, len(x.Attrs))
-		for k := range x.Attrs {
+		attrs := shownAttrs(&x)
+		keys := make([]string, 0, len(attrs))
+		for k := range attrs {
 			keys = append(keys, k)
 		}
 		sort.Strings(keys)
 		fmt.Fprintf(&b, "%s #%s", x.Kind, x.Loc.Anchor)
 		for _, k := range keys {
-			fmt.Fprintf(&b, " %s=%s", k, x.Attrs[k])
+			fmt.Fprintf(&b, " %s=%s", k, attrs[k])
 		}
 		b.WriteString("\n")
 	}

@@ -989,9 +989,8 @@ func (e *Engine) attrNotes(el *xmlread.Element, dst []gofastcore.Block) []gofast
 		}
 		dst = append(dst, gofastcore.Block{Kind: gofastcore.KindNote, Origin: gofastcore.OriginInferred, Text: text,
 			Attrs: map[string]string{gofastcore.AttrNoteType: gofastcore.NoteAttribute,
-				generic.AttrAttribute: generic.CleanName(generic.CutString(a.Name, generic.MaxNameBytes), &e.scratch),
-				generic.AttrElement:   e.path()},
-			Loc: gofastcore.Location{Offset: el.Start, Length: el.End - el.Start}})
+				generic.AttrAttribute: generic.CleanName(generic.CutString(a.Name, generic.MaxNameBytes), &e.scratch)},
+			Loc: gofastcore.Location{Offset: el.Start, Length: el.End - el.Start, Element: e.path()}})
 	}
 	return dst
 }
@@ -1843,7 +1842,7 @@ func (e *Engine) finishSink(s *sink, f *frame, kind gofastcore.Kind, origin gofa
 		b := gofastcore.Block{Kind: kind, Origin: origin, Text: text, Marker: s.marker,
 			Loc: gofastcore.Location{Offset: s.pieceAt, Length: max(end-s.pieceAt, 0)}, Spans: spans}
 		if origin == gofastcore.OriginInferred {
-			b.Attrs = map[string]string{generic.AttrElement: e.pathTo(f)}
+			b.Loc.Element = e.pathTo(f)
 		}
 		if kind == gofastcore.KindListItem {
 			b.Level = uint8(min(max(f.ld, 1), 255))
@@ -2090,7 +2089,7 @@ func (e *Engine) piece(s *sink, f *frame, kind gofastcore.Kind, origin gofastcor
 			b := gofastcore.Block{Kind: kind, Origin: origin, Text: text, Marker: s.marker,
 				Loc: gofastcore.Location{Offset: s.pieceAt, Length: max(at-s.pieceAt, 0)}, Spans: spans}
 			if origin == gofastcore.OriginInferred {
-				b.Attrs = map[string]string{generic.AttrElement: e.pathTo(f)}
+				b.Loc.Element = e.pathTo(f)
 			}
 			if kind == gofastcore.KindListItem {
 				b.Level = uint8(min(max(f.ld, 1), 255))

@@ -38,13 +38,14 @@ func fullBrief(doc *gofastcore.Document) string {
 	var b strings.Builder
 	for _, x := range blocks(doc) {
 		b.WriteString(brief([]gofastcore.Block{x}))
-		keys := make([]string, 0, len(x.Attrs))
-		for k := range x.Attrs {
+		attrs := shownAttrs(&x)
+		keys := make([]string, 0, len(attrs))
+		for k := range attrs {
 			keys = append(keys, k)
 		}
 		sort.Strings(keys)
 		for _, k := range keys {
-			fmt.Fprintf(&b, "  %s=%s\n", k, x.Attrs[k])
+			fmt.Fprintf(&b, "  %s=%s\n", k, attrs[k])
 		}
 		if x.Loc.Anchor != "" {
 			fmt.Fprintf(&b, "  #%s\n", x.Loc.Anchor)
@@ -310,7 +311,7 @@ func TestFeedItemWithNoBlock(t *testing.T) {
 	if a := bs[3].Attrs; a["feed.field"] != "guid" || a[AttrAnchorParent] != "only-guid" {
 		t.Errorf("only a guid: %v", a)
 	}
-	if a := bs[2].Attrs; a[gofastcore.AttrNoteType] != gofastcore.NoteAttribute || a[AttrAttribute] != "isPermaLink" || a[AttrElement] != "rss/channel/item/guid" ||
+	if a := bs[2].Attrs; a[gofastcore.AttrNoteType] != gofastcore.NoteAttribute || a[AttrAttribute] != "isPermaLink" || bs[2].Loc.Element != "rss/channel/item/guid" ||
 		a[AttrAnchorParent] != "only-guid" || a["feed.guid_is_permalink"] != "false" {
 		t.Errorf("isPermaLink: %v", a)
 	}

@@ -33,13 +33,14 @@ func pubmedDump(doc *gofastcore.Document, src []byte) string {
 			if x.Loc.Anchor != "" {
 				b.WriteString(" #" + x.Loc.Anchor)
 			}
-			keys := make([]string, 0, len(x.Attrs))
-			for k := range x.Attrs {
+			attrs := shownAttrs(&x)
+			keys := make([]string, 0, len(attrs))
+			for k := range attrs {
 				keys = append(keys, k)
 			}
 			sort.Strings(keys)
 			for _, k := range keys {
-				b.WriteString(" " + k + "=" + x.Attrs[k])
+				b.WriteString(" " + k + "=" + attrs[k])
 			}
 			if x.Kind == gofastcore.KindTable {
 				b.WriteString("\n")
