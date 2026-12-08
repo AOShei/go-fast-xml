@@ -8,7 +8,7 @@ go-fast-xml against the tools in use today for the text of XML files: lxml, Pyth
 
 ## What the comparison shows
 
-On 9,335 XML files (348 MB, 24 kinds of document). Every tool measured again on 2026-12-05, go-fast-xml at v0.13.1 on go-fast-core v0.4.6 (v0.14.0 changes only `Attrs` keys, not text):
+On 9,335 XML files (348 MB, 24 kinds of document). Every tool measured again on 2026-12-05, go-fast-xml at v0.13.1 on go-fast-core v0.4.6 (v0.14.0 changes only `Attrs` keys, not text). `godoc` now builds v0.16.0, the first release at github.com/go-fast-docs. The figures, those of v0.13.1:
 
 - **Speed.** With one worker, go-fast-xml reads them in 4.0 s; lxml and ElementTree, which only gather the text of the elements, take 2.8 and 3.0 s. Kreuzberg is 3.9 times slower, BeautifulSoup 8.9 times and MarkItDown 15.3 times. With 24 workers: go-fast-xml 0.77 s, ElementTree 0.51 s, lxml 0.58 s, Kreuzberg 2.3 s.
   - go-fast-xml does more per file: for the 26 kinds it has profiles for, it gives headings, lists, tables, notes and metadata, each block with its bytes in the file, and hands embedded HTML and attachments to other readers.
