@@ -16,7 +16,7 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/AOShei/go-fast-core"
+	"github.com/go-fast-docs/go-fast-core"
 )
 
 // The harness below (aknCorpusDir, aknCorpus, aknOracleSpec, aknOracles,

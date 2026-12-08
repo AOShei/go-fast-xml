@@ -13,7 +13,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/AOShei/go-fast-xml/internal/xsd"
+	"github.com/go-fast-docs/go-fast-xml/internal/xsd"
 )
 
 // kv is one key of a rule, in the order written.

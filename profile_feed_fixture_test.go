@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AOShei/go-fast-core"
+	"github.com/go-fast-docs/go-fast-core"
 )
 
 func feedFixture(t *testing.T, name string, child bool) (*gofastcore.Document, []handed) {

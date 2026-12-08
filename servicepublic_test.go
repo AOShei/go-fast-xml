@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AOShei/go-fast-core"
+	"github.com/go-fast-docs/go-fast-core"
 )
 
 // spDir returns the Service-Public directory of a corpus set, or "".

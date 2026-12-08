@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AOShei/go-fast-core"
+	"github.com/go-fast-docs/go-fast-core"
 )
 
 // handed is what a fake child extractor was given.

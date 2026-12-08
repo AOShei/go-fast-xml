@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AOShei/go-fast-core"
+	"github.com/go-fast-docs/go-fast-core"
 )
 
 func TestTeiCensus(t *testing.T) { jatsCensus(t, "xml-tei") }

@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"github.com/AOShei/go-fast-core"
-	"github.com/AOShei/go-fast-xml/internal/draft"
-	"github.com/AOShei/go-fast-xml/internal/xsd"
+	"github.com/go-fast-docs/go-fast-core"
+	"github.com/go-fast-docs/go-fast-xml/internal/draft"
+	"github.com/go-fast-docs/go-fast-xml/internal/xsd"
 )
 
 // Draft is a draft profile made from an XML Schema by DraftProfile, for a

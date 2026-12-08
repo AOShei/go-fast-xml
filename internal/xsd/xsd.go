@@ -20,9 +20,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/AOShei/go-fast-core/xmlscan"
-	"github.com/AOShei/go-fast-xml/internal/xmlenc"
-	"github.com/AOShei/go-fast-xml/internal/xmlread"
+	"github.com/go-fast-docs/go-fast-core/xmlscan"
+	"github.com/go-fast-docs/go-fast-xml/internal/xmlenc"
+	"github.com/go-fast-docs/go-fast-xml/internal/xmlread"
 )
 
 // Namespaces.

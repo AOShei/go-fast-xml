@@ -18,7 +18,7 @@ import (
 	"sort"
 	"unicode/utf8"
 
-	"github.com/AOShei/go-fast-core/charset"
+	"github.com/go-fast-docs/go-fast-core/charset"
 )
 
 // ErrUnsupported is returned, wrapped, for an encoding that is not read.

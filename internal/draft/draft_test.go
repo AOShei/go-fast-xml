@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AOShei/go-fast-xml/internal/xsd"
+	"github.com/go-fast-docs/go-fast-xml/internal/xsd"
 )
 
 // FuzzDraft drafts arbitrary schemas: the draft is always JSON.

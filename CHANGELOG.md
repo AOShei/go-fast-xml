@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.16.0 (2026-12-08)
+
+- **The module moved to `github.com/go-fast-docs/go-fast-xml`**, with the repository, which is now in the go-fast-docs organisation. Import it by its new path. Earlier versions stay available under the old path, `github.com/AOShei/go-fast-xml`, from the Go module proxy.
+- Pins go-fast-core v0.5.0, the same move for core: its types now come from `github.com/go-fast-docs/go-fast-core`, which is why the minor version goes up. The documents the library returns are unchanged.
+- The command gofastxml reads what it hands to go-fast-html with v0.15.0 of it (from v0.11.1), at its new path; what changed between them is in go-fast-html's changelog.
+
 ## v0.15.0 (2026-12-07)
 
 - **The element path is in `Loc.Element`, not in `Attrs["element"]`** (go-fast-core v0.4.10's new field; JSON `loc.element` for `attrs.element`). It is part of where a block came from: with `Offset` and `Length`, it says what the bytes are. Every block of the generic reader had a map of its own for it, and the map cost more than the block: a 16 MiB file of 33-byte paragraphs (419,431 blocks) peaks at 232 MiB, from 356 MiB, and allocates 345 MiB, from 465 MiB. A block made generically now has no `Attrs` at all; an attribute note keeps `Attrs["attribute"]` and has its element's path in `Loc.Element`. `AttrElement` is removed: a program that read `Attrs[AttrElement]` reads `Loc.Element`, and the compiler finds every such place. Nothing else in the output changes: over the XML of the shared corpus (9,335 dev and 3,084 held-out files, held-out run and counted only), against v0.14.1 with `attrs.element` moved to `loc.element`, JSON, JSON with spans and Markdown are the same for every file, with the same exit status and messages.

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AOShei/go-fast-core"
+	"github.com/go-fast-docs/go-fast-core"
 )
 
 // rowLocCheck checks the row locations of every table of doc against the

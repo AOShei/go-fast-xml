@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	gofastcore "github.com/AOShei/go-fast-core"
-	"github.com/AOShei/go-fast-xml/internal/generic"
+	gofastcore "github.com/go-fast-docs/go-fast-core"
+	"github.com/go-fast-docs/go-fast-xml/internal/generic"
 )
 
 // TestProfileBlockRoom: a document a profile reads is given the first

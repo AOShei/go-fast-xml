@@ -15,10 +15,10 @@ import (
 	"context"
 	"io"
 
-	"github.com/AOShei/go-fast-core/charset"
-	"github.com/AOShei/go-fast-core/entity"
-	"github.com/AOShei/go-fast-core/xmlscan"
-	"github.com/AOShei/go-fast-xml/internal/dtd"
+	"github.com/go-fast-docs/go-fast-core/charset"
+	"github.com/go-fast-docs/go-fast-core/entity"
+	"github.com/go-fast-docs/go-fast-core/xmlscan"
+	"github.com/go-fast-docs/go-fast-xml/internal/dtd"
 )
 
 // Namespaces the reader recognises.

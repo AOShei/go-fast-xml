@@ -5,10 +5,10 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/AOShei/go-fast-core"
-	"github.com/AOShei/go-fast-xml/internal/generic"
-	"github.com/AOShei/go-fast-xml/internal/profile"
-	"github.com/AOShei/go-fast-xml/internal/xmlread"
+	"github.com/go-fast-docs/go-fast-core"
+	"github.com/go-fast-docs/go-fast-xml/internal/generic"
+	"github.com/go-fast-docs/go-fast-xml/internal/profile"
+	"github.com/go-fast-docs/go-fast-xml/internal/xmlread"
 )
 
 // table builds the grid of one table, in the rows model (rows and cells

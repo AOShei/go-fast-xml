@@ -8,7 +8,7 @@ import (
 	"testing"
 	"unicode"
 
-	"github.com/AOShei/go-fast-core"
+	"github.com/go-fast-docs/go-fast-core"
 )
 
 // noSpace removes all white space, the normalisation both sides of the

@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AOShei/go-fast-core"
+	"github.com/go-fast-docs/go-fast-core"
 )
 
 // invoiceMeta lists the elements whose character data goes to Metadata

@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AOShei/go-fast-core"
+	"github.com/go-fast-docs/go-fast-core"
 )
 
 // TestProfilePairs: a "pairs" table writes every value inside its element

@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AOShei/go-fast-core"
+	"github.com/go-fast-docs/go-fast-core"
 )
 
 // r5Extract reads src with the profile prof ("" for generic reading).

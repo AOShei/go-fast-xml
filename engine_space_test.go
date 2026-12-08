@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AOShei/go-fast-core"
+	"github.com/go-fast-docs/go-fast-core"
 )
 
 // TestProfileInlineSpace checks the inline "space" key: the fields of a

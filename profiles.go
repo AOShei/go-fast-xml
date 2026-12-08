@@ -9,11 +9,11 @@ import (
 	"sort"
 	"sync"
 
-	"github.com/AOShei/go-fast-core/xmlscan"
-	"github.com/AOShei/go-fast-xml/internal/engine"
-	"github.com/AOShei/go-fast-xml/internal/generic"
-	"github.com/AOShei/go-fast-xml/internal/profile"
-	"github.com/AOShei/go-fast-xml/internal/xmlread"
+	"github.com/go-fast-docs/go-fast-core/xmlscan"
+	"github.com/go-fast-docs/go-fast-xml/internal/engine"
+	"github.com/go-fast-docs/go-fast-xml/internal/generic"
+	"github.com/go-fast-docs/go-fast-xml/internal/profile"
+	"github.com/go-fast-docs/go-fast-xml/internal/xmlread"
 )
 
 // Profile maps the elements of one XML schema to the shared model. See

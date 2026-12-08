@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AOShei/go-fast-core"
+	"github.com/go-fast-docs/go-fast-core"
 )
 
 func TestDocbookCensus(t *testing.T) { jatsCensus(t, "xml-docbook") }

@@ -3,9 +3,9 @@ package engine
 import (
 	"slices"
 
-	gofastcore "github.com/AOShei/go-fast-core"
-	"github.com/AOShei/go-fast-core/blocktext"
-	"github.com/AOShei/go-fast-xml/internal/profile"
+	gofastcore "github.com/go-fast-docs/go-fast-core"
+	"github.com/go-fast-docs/go-fast-core/blocktext"
+	"github.com/go-fast-docs/go-fast-xml/internal/profile"
 )
 
 // What stands inside a block but is not its text follows it as blocks
