@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AOShei/go-fast-core"
+	"github.com/go-fast-docs/go-fast-core"
 )
 
 func TestPubmedCensus(t *testing.T) { jatsCensus(t, "xml-pubmed") }

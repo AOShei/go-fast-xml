@@ -89,10 +89,10 @@ jobs:
           go-version: stable
       - name: Only go-fast modules may be required
         run: |
-          extra=$(go list -m all | awk 'NR>1 {print $1}' | grep -v '^github.com/AOShei/go-fast-' || true)
+          extra=$(go list -m all | awk 'NR>1 {print $1}' | grep -v '^github.com/go-fast-docs/go-fast-' || true)
           if [ -n "$extra" ]; then echo "unexpected modules:"; echo "$extra"; exit 1; fi
       - name: The library imports only go-fast-core
         run: |
           pkgs=$(go list ./... | grep -v '/cmd/')
-          extra=$(go list -deps -test -f '{{if not .Standard}}{{.ImportPath}}{{end}}' $pkgs | grep -vE '^github.com/AOShei/go-fast-core(/|$)' | grep -vE '^github.com/AOShei/go-fast-xml([/_. ]|$)' || true)
+          extra=$(go list -deps -test -f '{{if not .Standard}}{{.ImportPath}}{{end}}' $pkgs | grep -vE '^github.com/go-fast-docs/go-fast-core(/|$)' | grep -vE '^github.com/go-fast-docs/go-fast-xml([/_. ]|$)' || true)
           if [ -n "$extra" ]; then echo "unexpected packages:"; echo "$extra"; exit 1; fi

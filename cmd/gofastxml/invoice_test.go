@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AOShei/go-fast-core"
+	"github.com/go-fast-docs/go-fast-core"
 )
 
 // ciiAttached is a CII invoice with two attachments: an HTML page (base64

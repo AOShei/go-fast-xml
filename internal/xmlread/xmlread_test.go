@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AOShei/go-fast-core/xmlscan"
+	"github.com/go-fast-docs/go-fast-core/xmlscan"
 )
 
 // held counts the attribute bytes the open elements below the top hold.

@@ -19,13 +19,13 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/AOShei/go-fast-core"
-	"github.com/AOShei/go-fast-core/charset"
-	"github.com/AOShei/go-fast-core/xmlscan"
-	"github.com/AOShei/go-fast-xml/internal/engine"
-	"github.com/AOShei/go-fast-xml/internal/generic"
-	"github.com/AOShei/go-fast-xml/internal/xmlenc"
-	"github.com/AOShei/go-fast-xml/internal/xmlread"
+	"github.com/go-fast-docs/go-fast-core"
+	"github.com/go-fast-docs/go-fast-core/charset"
+	"github.com/go-fast-docs/go-fast-core/xmlscan"
+	"github.com/go-fast-docs/go-fast-xml/internal/engine"
+	"github.com/go-fast-docs/go-fast-xml/internal/generic"
+	"github.com/go-fast-docs/go-fast-xml/internal/xmlenc"
+	"github.com/go-fast-docs/go-fast-xml/internal/xmlread"
 )
 
 // Defaults for the limits of gofastcore.Options.Limits, used where a limit

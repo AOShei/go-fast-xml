@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AOShei/go-fast-core"
+	"github.com/go-fast-docs/go-fast-core"
 )
 
 // The procurement profiles (eforms, ted, boamp) write a notice's values

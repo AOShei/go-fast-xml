@@ -3,10 +3,10 @@ package engine
 import (
 	"strings"
 
-	"github.com/AOShei/go-fast-core"
-	"github.com/AOShei/go-fast-xml/internal/generic"
-	"github.com/AOShei/go-fast-xml/internal/profile"
-	"github.com/AOShei/go-fast-xml/internal/xmlread"
+	"github.com/go-fast-docs/go-fast-core"
+	"github.com/go-fast-docs/go-fast-xml/internal/generic"
+	"github.com/go-fast-docs/go-fast-xml/internal/profile"
+	"github.com/go-fast-docs/go-fast-xml/internal/xmlread"
 )
 
 // pairTarget is kept on the frame of a "pairs" table, or of a row (or

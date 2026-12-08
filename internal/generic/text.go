@@ -6,8 +6,8 @@ import (
 	"unicode/utf8"
 	"unsafe"
 
-	"github.com/AOShei/go-fast-core/blocktext"
-	"github.com/AOShei/go-fast-core/clean"
+	"github.com/go-fast-docs/go-fast-core/blocktext"
+	"github.com/go-fast-docs/go-fast-core/clean"
 )
 
 // Builder makes the text of one block from pieces with core's builder

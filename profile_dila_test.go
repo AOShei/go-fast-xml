@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AOShei/go-fast-core"
+	"github.com/go-fast-docs/go-fast-core"
 )
 
 // The xml-dila corpus set holds DILA's case law (JADE, CASS, INCA, CAPP,

@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AOShei/go-fast-core"
-	"github.com/AOShei/go-fast-xml/internal/generic"
+	"github.com/go-fast-docs/go-fast-core"
+	"github.com/go-fast-docs/go-fast-xml/internal/generic"
 )
 
 func r5LimitHit(doc *gofastcore.Document) bool {

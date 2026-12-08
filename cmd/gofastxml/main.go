@@ -31,9 +31,9 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/AOShei/go-fast-core"
-	"github.com/AOShei/go-fast-html"
-	"github.com/AOShei/go-fast-xml"
+	"github.com/go-fast-docs/go-fast-core"
+	"github.com/go-fast-docs/go-fast-html"
+	"github.com/go-fast-docs/go-fast-xml"
 )
 
 func main() {
@@ -322,7 +322,7 @@ func xmlName(path string) bool {
 // profile hands over (escaped HTML in a feed, Atom XHTML content) are read
 // by go-fast-html, XHTML as XHTML (a self-closing tag closes its element);
 // any other type is refused with ErrUnsupported, and the child is then
-// listed only: the command gofast of github.com/AOShei/go-fast reads
+// listed only: the command gofast of github.com/go-fast-docs/go-fast reads
 // documents with files of other formats in them. Core's depth limit
 // applies through ExtractChild.
 func dispatcher(ctx context.Context, name, mimeType string, r io.ReaderAt, size int64, o *gofastcore.Options) (*gofastcore.Document, error) {

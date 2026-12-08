@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AOShei/go-fast-core"
+	"github.com/go-fast-docs/go-fast-core"
 )
 
 // clmlSpec is the clml oracle: Dublin Core values are metadata, the

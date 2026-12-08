@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AOShei/go-fast-core"
+	"github.com/go-fast-docs/go-fast-core"
 )
 
 // tableBrief writes every block as fullBrief does, and a table's rows

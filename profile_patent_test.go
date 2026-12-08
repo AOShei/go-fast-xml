@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AOShei/go-fast-core"
+	"github.com/go-fast-docs/go-fast-core"
 )
 
 // The helpers of this file are shared by the tests of the patent, s1000d

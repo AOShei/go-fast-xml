@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AOShei/go-fast-core"
+	"github.com/go-fast-docs/go-fast-core"
 )
 
 // feedChild is the fake child extractor of the feed tests: a document of

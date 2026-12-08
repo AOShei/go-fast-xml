@@ -9,7 +9,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/AOShei/go-fast-xml/internal/xsd"
+	"github.com/go-fast-docs/go-fast-xml/internal/xsd"
 )
 
 // MaxRoots bounds the match entries drafted from root elements.
