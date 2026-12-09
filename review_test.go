@@ -47,6 +47,38 @@ func TestLongCharacterReference(t *testing.T) {
 	}
 }
 
+// A document type declaration larger than MaxTagBytes is cut there
+// (go-fast-core v0.6.2's xmlscan.Stats.DoctypesCut) and the document is
+// read on after it: what it declares past the bound is not read, and the
+// cut is said with limit.exceeded. With v0.6.1 the rest of a declaration
+// cut inside a comment or a literal of its internal subset was read as
+// text (a paragraph of it, and input.repaired), and one with nothing open
+// at the bound was ErrLimitExceeded, no element read.
+func TestDoctypeCutAtTheTagLimit(t *testing.T) {
+	lowTags(t, 4096)
+	pad := strings.Repeat("x", 5000)
+	for _, subset := range []string{
+		`<!ENTITY a "AAA"><!-- ` + pad + ` --><!ENTITY b "BBB">`,
+		`<!ENTITY a "AAA">` + strings.Repeat(`<!ENTITY pad "`+pad[:50]+`">`, 100) + `<!ENTITY b "BBB">`,
+		`<!ENTITY a "AAA">` + strings.Repeat(" ", 5000) + `<!ENTITY b "BBB">`,
+	} {
+		src := `<!DOCTYPE r [` + subset + `]><r><p>&a;</p><p>&b;</p><p>after</p></r>`
+		doc := extract(t, src, nil)
+		if got, want := lines(doc), "paragraph \"AAA\" (r/p)\nparagraph \"&b;\" (r/p)\nparagraph \"after\" (r/p)\n"; got != want {
+			t.Errorf("%q:\n%s", clip(subset), got)
+		}
+		if msg := warned(doc, gofastcore.WarnLimitExceeded); !strings.Contains(msg, "1 document type declaration cut to the token limit") {
+			t.Errorf("%q: limit.exceeded %q", clip(subset), msg)
+		}
+		if msg := warned(doc, gofastcore.WarnInputRepaired); msg != "" {
+			t.Errorf("%q: input.repaired %q", clip(subset), msg)
+		}
+		if got := doc.Metadata.Extra["doctype"]; got != "r" {
+			t.Errorf("%q: doctype %q", clip(subset), got)
+		}
+	}
+}
+
 // cancelAt cancels a context once a read passes an offset, and records
 // how far reads went.
 type cancelAt struct {

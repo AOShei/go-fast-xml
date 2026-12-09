@@ -48,8 +48,10 @@ const (
 	MaxDepth = xmlscan.DefaultMaxDepth
 	// MaxAttributes bounds the attributes read from one element.
 	MaxAttributes = xmlscan.DefaultMaxAttrs
-	// MaxTagBytes bounds one tag, processing instruction or document type
-	// declaration. Reading stops at a larger one.
+	// MaxTagBytes bounds one tag or processing instruction: reading stops
+	// at a larger one. A larger document type declaration is cut to it
+	// (go-fast-core's xmlscan.Stats.DoctypesCut): what it declares past
+	// the bound is not read, and reading goes on after it.
 	MaxTagBytes = xmlscan.DefaultMaxTokenBytes
 	// MaxEntityDepth bounds how deeply entity replacements nest.
 	MaxEntityDepth = xmlscan.DefaultMaxEntityDepth
@@ -645,7 +647,7 @@ func tooLarge(err error) string {
 	if errors.Is(err, xmlscan.ErrReferenceTooLarge) {
 		return fmt.Sprintf("a character reference is larger than %d bytes", tagBytes)
 	}
-	return fmt.Sprintf("a tag, processing instruction or document type declaration is larger than %d bytes", tagBytes)
+	return fmt.Sprintf("a tag or processing instruction is larger than %d bytes", tagBytes)
 }
 
 func metadata(doc *gofastcore.Document, rep *xmlread.Report, enc xmlenc.Result, out *generic.Out) {

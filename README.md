@@ -339,13 +339,13 @@ Part warnings are on the last part. `DraftProfile` returns its own warnings in `
 
 Core's limits: `Limits.MaxInputBytes` (default 4 GiB, `ErrLimitExceeded`); `Limits.MaxDecodedBytes` (default 1 GiB), which here bounds entity expansion (its bytes, and `BlockCost` for every block it makes) and the documents handed on; `Limits.MaxTextBytes` (default 256 MiB): every block takes `BlockCost` plus its text plus its `element` path from it, and when it is spent the part is cut there with `limit.exceeded` saying how much input was left unread.
 
-Fixed bounds of this library; those named are exported constants. Each cut is `limit.exceeded` (error) on the part, once per bound with a count; the cuts of the XML scanner's bounds (`MaxDepth`, `MaxAttributes`, the values of one tag within `MaxTagBytes`, element names kept for their end tags, namespace declarations, entity references kept as written) are one warning worded by go-fast-core's `xmlscan.Stats.CutMessage`, as in every go-fast library that reads XML ("bounds of the XML scanner reached: 3 attributes past the most kept of one tag not read"):
+Fixed bounds of this library; those named are exported constants. Each cut is `limit.exceeded` (error) on the part, once per bound with a count; the cuts of the XML scanner's bounds (`MaxDepth`, `MaxAttributes`, the values of one tag within `MaxTagBytes`, a document type declaration cut to `MaxTagBytes`, element names kept for their end tags, namespace declarations, entity references kept as written) are one warning worded by go-fast-core's `xmlscan.Stats.CutMessage`, as in every go-fast library that reads XML ("bounds of the XML scanner reached: 3 attributes past the most kept of one tag not read"):
 
 | Bound | Value | What happens past it |
 |---|---|---|
 | `MaxDepth` | 512 | deeper elements are read as part of their ancestor: their text is kept, their tags and attributes are not read. Element nesting never recurses on the Go stack |
 | `MaxAttributes` | 1,024 per element | later attributes are not read |
-| `MaxTagBytes` | 16 MiB | reading stops at a larger tag, processing instruction, document type declaration or character reference |
+| `MaxTagBytes` | 16 MiB | reading stops at a larger tag, processing instruction or character reference; a larger document type declaration is cut there: what it declares past the bound (entities among them) is not read, and reading goes on after it |
 | `MaxNameBytes` | 256 | an element or attribute name in `Attrs` is cut |
 | `MaxPathBytes` | 4 KiB (256 × 16) | `Loc.Element` is cut at a `/` |
 | `MaxValueBytes` | 1 MiB | an attribute value (decoded, entities expanded), and so its note or anchor, is cut; all the values of one tag together are held to `MaxTagBytes` |
