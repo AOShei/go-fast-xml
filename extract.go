@@ -717,10 +717,20 @@ func docWarnings(doc *gofastcore.Document, rep *xmlread.Report, enc xmlenc.Resul
 		doc.Warn(gofastcore.SeverityWarning, gofastcore.WarnTextEncodingDetected,
 			fmt.Sprintf("no encoding is declared and the text is not UTF-8; it was read as %s, recognised from its bytes", enc.Name()))
 	}
+	// One input.repaired for the document (core's rule: a shared code
+	// once per document): the places read leniently, and those that break
+	// a rule of XML the scanner reads past, kept as written, in core's
+	// words (xmlscan's Malformed.Message).
+	var repaired []string
 	if n := rep.Repairs + stats.EntitiesRecursive; n > 0 {
-		doc.Warn(gofastcore.SeverityWarning, gofastcore.WarnInputRepaired,
-			fmt.Sprintf("%s where the markup is not well formed read leniently (mismatched or unclosed tags, a stray < or &, attributes without quotes or values, references to an entity inside its own replacement)",
-				plural(n, "place", "places")))
+		repaired = append(repaired, fmt.Sprintf("%s where the markup is not well formed read leniently (mismatched or unclosed tags, a stray < or &, attributes without quotes or values, references to an entity inside its own replacement)",
+			plural(n, "place", "places")))
+	}
+	if m := malformed(stats.Malformed, rep); m.Total() > 0 {
+		repaired = append(repaired, m.Message())
+	}
+	if len(repaired) > 0 {
+		doc.Warn(gofastcore.SeverityWarning, gofastcore.WarnInputRepaired, strings.Join(repaired, "; "))
 	}
 	// One warning for the document, naming every kind, worded by core's
 	// ExternalReferenceMessage as in every go-fast library: "3 references
@@ -803,4 +813,18 @@ func partWarnings(part *gofastcore.Part, g interface{ Counts() int }, out *gener
 	if len(part.Blocks) == 0 {
 		part.Warn(gofastcore.SeverityInfo, gofastcore.WarnPartNoText, "no text")
 	}
+}
+
+// malformed is what the scanner counted that breaks a rule of XML, less
+// what the reading counts already as places read leniently (Repairs): a
+// "&" that starts no reference and a character reference cut short (the
+// scanner's Stats.Repairs), text outside the root element, an element
+// after it, and a document type declaration after the root element or
+// after another. A reference to an entity not declared is the reader's to
+// resolve, and xml.entity_undeclared says it.
+func malformed(m xmlscan.Malformed, rep *xmlread.Report) xmlscan.Malformed {
+	m[xmlscan.RuleAmpersand], m[xmlscan.RuleCharRef], m[xmlscan.RuleEntity] = 0, 0, 0
+	m[xmlscan.RuleTextOutside], m[xmlscan.RuleSecondRoot] = 0, 0
+	m[xmlscan.RuleDoctype] = max(0, m[xmlscan.RuleDoctype]-rep.LateDoctypes)
+	return m
 }
