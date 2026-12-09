@@ -726,7 +726,7 @@ func docWarnings(doc *gofastcore.Document, rep *xmlread.Report, enc xmlenc.Resul
 		repaired = append(repaired, fmt.Sprintf("%s where the markup is not well formed read leniently (mismatched or unclosed tags, a stray < or &, attributes without quotes or values, references to an entity inside its own replacement)",
 			plural(n, "place", "places")))
 	}
-	if m := malformed(stats.Malformed, rep); m.Total() > 0 {
+	if m := malformed(stats.Malformed, rep, enc); m.Total() > 0 {
 		repaired = append(repaired, m.Message())
 	}
 	if len(repaired) > 0 {
@@ -821,10 +821,16 @@ func partWarnings(part *gofastcore.Part, g interface{ Counts() int }, out *gener
 // scanner's Stats.Repairs), text outside the root element, an element
 // after it, and a document type declaration after the root element or
 // after another. A reference to an entity not declared is the reader's to
-// resolve, and xml.entity_undeclared says it.
-func malformed(m xmlscan.Malformed, rep *xmlread.Report) xmlscan.Malformed {
+// resolve, and xml.entity_undeclared says it. An XML declaration naming
+// an encoding the input is not in (xmlscan.RuleEncoding) is counted from
+// what the encoding was read as (xmlenc's Result.Contradicted): the
+// scanner reads the input decoded, and does not.
+func malformed(m xmlscan.Malformed, rep *xmlread.Report, enc xmlenc.Result) xmlscan.Malformed {
 	m[xmlscan.RuleAmpersand], m[xmlscan.RuleCharRef], m[xmlscan.RuleEntity] = 0, 0, 0
 	m[xmlscan.RuleTextOutside], m[xmlscan.RuleSecondRoot] = 0, 0
 	m[xmlscan.RuleDoctype] = max(0, m[xmlscan.RuleDoctype]-rep.LateDoctypes)
+	if enc.Contradicted() {
+		m[xmlscan.RuleEncoding] = 1
+	}
 	return m
 }

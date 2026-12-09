@@ -7,6 +7,8 @@ import (
 	"testing"
 	"testing/iotest"
 	"unicode/utf16"
+
+	"github.com/go-fast-docs/go-fast-core/charset"
 )
 
 func utf16le(s string, bom bool) []byte {
@@ -86,5 +88,39 @@ func TestDetected(t *testing.T) {
 	}
 	if !r.Detected || r.UTF8 {
 		t.Errorf("%+v", r)
+	}
+}
+
+// TestContradicted: a declaration naming an encoding the byte order mark
+// or the bytes contradict; one given from outside is not looked at.
+func TestContradicted(t *testing.T) {
+	decl := func(enc string) string { return `<?xml version="1.0" encoding="` + enc + `"?><a/>` }
+	for _, c := range []struct {
+		name string
+		in   []byte
+		want bool
+	}{
+		{"UTF-8", []byte(decl("UTF-8")), false},
+		{"Latin-1", []byte(decl("ISO-8859-1")), false},
+		{"UTF-16 read as ASCII", []byte(decl("UTF-16")), true},
+		{"UCS-2 read as ASCII", []byte(decl("ucs-2")), true},
+		{"UTF-8 after its mark", append([]byte{0xEF, 0xBB, 0xBF}, decl("utf8")...), false},
+		{"Latin-1 after the mark of UTF-8", append([]byte{0xEF, 0xBB, 0xBF}, decl("ISO-8859-1")...), true},
+		{"UTF-16 in UTF-16", utf16le(decl("UTF-16"), true), false},
+		{"UTF-16LE in UTF-16 with no mark", utf16le(decl("UTF-16LE"), false), false},
+		{"UTF-8 in UTF-16", utf16le(decl("UTF-8"), true), true},
+		{"none", []byte(`<a/>`), false},
+	} {
+		r, err := Sniff(c.in)
+		if err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		if got := r.Contradicted(); got != c.want {
+			t.Errorf("%s: %v", c.name, got)
+		}
+	}
+	r, err := SniffAs([]byte(decl("UTF-16")), charset.Windows1252)
+	if err != nil || r.Contradicted() {
+		t.Errorf("given: %v, %v", r.Contradicted(), err)
 	}
 }

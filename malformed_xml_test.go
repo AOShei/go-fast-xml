@@ -24,6 +24,19 @@ func TestMalformedXMLIsSaid(t *testing.T) {
 		{"said once", `<doc>x</doc><doc2/>tail<!DOCTYPE a>`,
 			`3 places where the markup is not well formed read leniently (mismatched or unclosed tags, a stray < or &, attributes without quotes or values, references to an entity inside its own replacement)`},
 		{"well-formed", `<?xml version="1.0"?><!DOCTYPE doc><doc a="1" b="2"><p>y &amp; z</p><!-- c - d --></doc>`, ``},
+		{"the rules counted since", `<?xml version="1.0" standalone="maybe"?><!DOCTYPE doc [<!ELEMENT doc ANY]><doc a="1" a="2" xmlns:p=""><p>x ]]> y</p><a:b:c/></doc>`,
+			// a:b:c: a name with two colons, and a prefix not declared.
+			`7 places break the rules of XML, read as written: 2 prefixes not declared or namespace declarations not allowed, 1 "]]>" in text, ` +
+				`1 XML declaration not written as one must be, 1 attribute given twice in one tag, 1 document type declaration not written as one must be, ` +
+				`1 name with a colon out of place`},
+		{"UTF-16 named, ASCII read", `<?xml version="1.0" encoding="UTF-16"?><doc>x</doc>`,
+			`1 place breaks the rules of XML, read as written: 1 XML declaration naming an encoding the input is not in`},
+		{"another named after the byte order mark of UTF-8", "\xef\xbb\xbf<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?><doc>x</doc>",
+			`1 place breaks the rules of XML, read as written: 1 XML declaration naming an encoding the input is not in`},
+		{"UTF-8 after its byte order mark", "\xef\xbb\xbf<?xml version=\"1.0\" encoding=\"utf-8\"?><doc>x</doc>", ``},
+		{"another named in UTF-16", utf16LE(`<?xml version="1.0" encoding="UTF-8"?><doc>x</doc>`),
+			`1 place breaks the rules of XML, read as written: 1 XML declaration naming an encoding the input is not in`},
+		{"UTF-16 named in UTF-16", utf16LE(`<?xml version="1.0" encoding="UTF-16"?><doc>x</doc>`), ``},
 	} {
 		doc := extract(t, c.src, nil)
 		var got []string
@@ -42,4 +55,13 @@ func TestMalformedXMLIsSaid(t *testing.T) {
 	if got := lines(extract(t, `<doc><p a="1"b="2">x &amp; y</p></doc>`, nil)); !strings.Contains(got, `"x & y"`) {
 		t.Errorf("read as written: %s", got)
 	}
+}
+
+// utf16LE is s in UTF-16, little-endian, after its byte order mark.
+func utf16LE(s string) string {
+	b := []byte{0xFF, 0xFE}
+	for _, r := range s {
+		b = append(b, byte(r), byte(r>>8))
+	}
+	return string(b)
 }
