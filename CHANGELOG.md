@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The README's status line names v0.16.0 on go-fast-core v0.5.0; it still named v0.14.0 on v0.4.5.
+
 ## v0.16.0 (2026-12-08)
 
 - **The module moved to `github.com/go-fast-docs/go-fast-xml`**, with the repository, which is now in the go-fast-docs organisation. Import it by its new path. Earlier versions stay available under the old path, `github.com/AOShei/go-fast-xml`, from the Go module proxy.
