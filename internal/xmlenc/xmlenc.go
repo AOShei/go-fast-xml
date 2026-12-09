@@ -44,6 +44,35 @@ type Result struct {
 	// Detected reports that nothing declared the encoding and the input is
 	// not UTF-8: Enc was recognised from the bytes.
 	Detected bool
+	// Given reports that the encoding was given from outside the input
+	// (SniffAs), with no byte order mark.
+	Given bool
+}
+
+// Contradicted reports that the XML declaration names an encoding the
+// input is not in, as its byte order mark or its bytes show: another
+// than UTF-8 after the byte order mark of UTF-8, another than UTF-16 in
+// input that is UTF-16, or UTF-16 in input that is not (which reads as
+// ASCII). It is go-fast-core's xmlscan.RuleEncoding, which the scanner
+// cannot see here: the input is decoded before it. A name charset does
+// not know, and an encoding given from outside the input, are not looked
+// at.
+func (r Result) Contradicted() bool {
+	if r.Declared == "" || r.Given {
+		return false
+	}
+	enc, ok := charset.Lookup(r.Declared)
+	if !ok {
+		return false
+	}
+	utf16 := enc == charset.UTF16LE || enc == charset.UTF16BE
+	switch {
+	case r.UTF8 && r.Skip == 3:
+		return enc != charset.UTF8
+	case r.Enc == charset.UTF16LE || r.Enc == charset.UTF16BE:
+		return !utf16
+	}
+	return utf16
 }
 
 // Name returns the name of the encoding.
@@ -120,7 +149,7 @@ func SniffAs(sample []byte, enc charset.Encoding) (Result, error) {
 	if bytes.HasPrefix(sample, []byte{0xEF, 0xBB, 0xBF}) || bytes.HasPrefix(sample, []byte{0xFE, 0xFF}) || bytes.HasPrefix(sample, []byte{0xFF, 0xFE}) {
 		return Sniff(sample)
 	}
-	r := Result{Enc: enc, UTF8: enc == charset.UTF8}
+	r := Result{Enc: enc, UTF8: enc == charset.UTF8, Given: true}
 	switch enc {
 	case charset.UTF16BE, charset.UTF16LE:
 		r.Declared = declared16(sample, enc == charset.UTF16BE)

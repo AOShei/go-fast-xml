@@ -118,6 +118,10 @@ type Report struct {
 	// Repairs counts places where damaged markup was read leniently. It
 	// leaves out what CharRefsReplaced counts.
 	Repairs int
+	// LateDoctypes counts the document type declarations after the root
+	// element has begun or after another, not read: Repairs counts them
+	// too.
+	LateDoctypes int
 	// CharRefsReplaced counts character references to no character XML
 	// allows (&#0;, a surrogate, a number past U+10FFFF), each read as
 	// U+FFFD: those of the document, and those in the values of the entity
@@ -300,6 +304,7 @@ func (r *Reader) Run(h Handler) error {
 		case xmlscan.Doctype:
 			if r.Report.Doctype != nil || r.Report.Elements > 0 {
 				r.Report.Repairs++ // a second or late declaration is not read
+				r.Report.LateDoctypes++
 				continue
 			}
 			r.Report.Doctype = dtd.Parse(s.Text())
