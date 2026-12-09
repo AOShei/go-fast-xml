@@ -37,6 +37,13 @@ func TestMalformedXMLIsSaid(t *testing.T) {
 		{"another named in UTF-16", utf16LE(`<?xml version="1.0" encoding="UTF-8"?><doc>x</doc>`),
 			`1 place breaks the rules of XML, read as written: 1 XML declaration naming an encoding the input is not in`},
 		{"UTF-16 named in UTF-16", utf16LE(`<?xml version="1.0" encoding="UTF-16"?><doc>x</doc>`), ``},
+		// go-fast-core v0.6.2: an end tag's name is counted as its start
+		// tag's is, and what the end of the input cuts short (a comment
+		// ending in "-" there) is not counted.
+		{"end tags' names", `<doc><a$b>y</a$b></doc>`,
+			`2 places break the rules of XML, read as written: 2 names holding characters names may not hold`},
+		{"a comment the end cuts short", `<doc><p>x</p><!-- a -`,
+			`2 places where the markup is not well formed read leniently (mismatched or unclosed tags, a stray < or &, attributes without quotes or values, references to an entity inside its own replacement)`},
 	} {
 		doc := extract(t, c.src, nil)
 		var got []string
