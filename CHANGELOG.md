@@ -2,7 +2,7 @@
 
 ## v0.17.0 (2026-12-10)
 
-- Pins go-fast-core v0.6.4 (v0.16.0 pinned v0.5.0) and, in the command, go-fast-html v0.16.0 (v0.16.0 pinned v0.15.0).
+- go-fast-core goes from v0.5.0, v0.16.0's, to v0.6.4, in the steps below (v0.6.1 with the entry on what breaks a rule of XML); the command's go-fast-html from v0.15.0 to v0.16.0.
 - Pins go-fast-core v0.6.4 (from v0.6.3). What it changes here:
   - **A quoted literal of a document type declaration that holds a `<` is read to its closing quote**, as the grammar of XML reads it: `<!DOCTYPE doc SYSTEM "a<b>.dtd">`, or a public identifier followed by a system identifier with a `<`. With v0.6.3 the scanner took the `<` for the sign of a quote left open and ended the declaration there (or at a `>` after it): the system identifier was lost from the metadata (`doctype_system`), the declaration's internal subset was not read (an entity it declares kept as written, `xml.entity_undeclared`), the rest of the declaration was read as text into the first paragraph, and `input.repaired` counted places read leniently. A quote truly left open (`<!DOCTYPE note SYSTEM "note.dtd>`) is still repaired as before (`TestUnclosedQuote`). A public identifier holding `<` or `>`, which XML does not allow, is now said in `input.repaired` as "1 document type declaration not written as one must be". `TestDoctypeLiteralWithLessThan`.
   - core's other change in v0.6.4, a document type declaration out of place passed over without `Markup` where the scan stopped before, does not touch this library, which reads with `Markup` throughout: a declaration inside or after the root element, or a second one, is passed over and counted as a place read leniently, as before (`TestMalformedXMLIsSaid`).
