@@ -152,6 +152,42 @@ func TestUnclosedQuote(t *testing.T) {
 	}
 }
 
+// A quoted literal of a document type declaration that holds a "<" is
+// read to its closing quote, as the grammar of XML reads it (go-fast-core
+// v0.6.4): the "<" is no sign of a quote left open where what follows the
+// closing quote is what may follow a literal. Up to go-fast-core v0.6.3
+// the declaration ended at the "<" (or at a ">" after it), was counted as
+// a place read leniently, and the rest of it was read as text. A public
+// identifier may not hold "<" or ">", and says so.
+func TestDoctypeLiteralWithLessThan(t *testing.T) {
+	const external = "1 reference to a file or address outside the document (an external DTD subset); nothing was fetched"
+	for _, c := range []struct{ src, want, system, repaired string }{
+		{`<!DOCTYPE doc SYSTEM "a<b>.dtd"><doc><p>one</p><p>two</p></doc>`,
+			"paragraph \"one\" (doc/p)\nparagraph \"two\" (doc/p)\n", "a<b>.dtd", ""},
+		{`<!DOCTYPE doc PUBLIC '-//X//EN' 'a<b>c.dtd'><doc><p>one</p></doc>`,
+			"paragraph \"one\" (doc/p)\n", "a<b>c.dtd", ""},
+		{`<!DOCTYPE doc SYSTEM "x<y>z" [<!ENTITY e "E">]><doc><p>one &e;</p></doc>`,
+			"paragraph \"one E\" (doc/p)\n", "x<y>z", ""},
+		{`<!DOCTYPE doc PUBLIC "-//X//DTD <Y>//EN" "y.dtd"><doc><p>one</p></doc>`,
+			"paragraph \"one\" (doc/p)\n", "y.dtd",
+			"1 place breaks the rules of XML, read as written: 1 document type declaration not written as one must be"},
+	} {
+		doc := extract(t, c.src, nil)
+		if got := lines(doc); got != c.want {
+			t.Errorf("%q:\n%s", c.src, got)
+		}
+		if got := doc.Metadata.Extra[ExtraDoctypeSystem]; got != c.system {
+			t.Errorf("%q: system identifier %q, want %q", c.src, got, c.system)
+		}
+		if got := warned(doc, gofastcore.WarnInputRepaired); got != c.repaired {
+			t.Errorf("%q: input.repaired %q, want %q", c.src, got, c.repaired)
+		}
+		if got := warned(doc, gofastcore.WarnInputExternalReference); got != external {
+			t.Errorf("%q: input.external_reference %q", c.src, got)
+		}
+	}
+}
+
 // Finding 13: a namespace declaration's references are counted once.
 func TestUndeclaredCountedOnce(t *testing.T) {
 	doc := extract(t, `<r xmlns:p="urn:&u;" a="&v;"><p>&w;</p></r>`, nil)
