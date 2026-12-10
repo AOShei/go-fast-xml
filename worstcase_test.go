@@ -309,14 +309,21 @@ func TestNameAndValueBounds(t *testing.T) {
 	}
 }
 
+// A tag larger than MaxTagBytes is cut there and reading goes on after
+// it (go-fast-core v0.6.3); with v0.6.2 reading stopped at it, and "after"
+// was lost.
 func TestTagTooLarge(t *testing.T) {
 	if testing.Short() {
 		t.Skip("17 MiB tag")
 	}
 	src := "<doc><p>before</p><x a=\"" + strings.Repeat("v", MaxTagBytes+1) + "\"/><p>after</p></doc>"
 	doc := timed(t, []byte(src), nil, 10*time.Second)
-	if !hasLimit(doc, "larger than") || doc.Parts[0].Blocks[0].Text != "before" {
+	if !hasLimit(doc, "1 tag longer than the token limit cut") {
 		t.Errorf("warnings %+v", doc.Parts[0].Warnings)
+	}
+	bl := doc.Parts[0].Blocks
+	if len(bl) != 3 || bl[0].Text != "before" || bl[1].Attrs[AttrAttribute] != "a" || bl[2].Text != "after" {
+		t.Errorf("%d blocks", len(bl))
 	}
 }
 

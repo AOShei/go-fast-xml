@@ -28,21 +28,37 @@ func TestNegativeSize(t *testing.T) {
 }
 
 // Finding 7: a first tag over the bound is a limit, not malformed input.
+// Since go-fast-core v0.6.3 the tag is cut at the bound and the document
+// is read on: its text is kept and the cut is limit.exceeded. With
+// v0.6.2 the scan ended there, and Extract returned ErrLimitExceeded.
 func TestFirstTagTooLarge(t *testing.T) {
 	lowTags(t, 4096)
 	src := `<root a="` + strings.Repeat("v", 5000) + `">text</root>`
-	_, err := ExtractBytes(context.Background(), []byte(src), nil)
-	if !errors.Is(err, gofastcore.ErrLimitExceeded) {
-		t.Errorf("err %v", err)
+	doc, err := ExtractBytes(context.Background(), []byte(src), nil)
+	if err != nil {
+		t.Fatalf("err %v", err)
+	}
+	bl := doc.Parts[0].Blocks
+	if len(bl) != 2 || bl[0].Attrs[AttrAttribute] != "a" || !strings.HasPrefix(src[9:], bl[0].Text) || len(bl[0].Text) >= 5000 || bl[1].Text != "text" {
+		t.Errorf("blocks %s", lines(doc))
+	}
+	if msg := warned(doc, gofastcore.WarnLimitExceeded); msg != "bounds of the XML scanner reached: 1 tag longer than the token limit cut" {
+		t.Errorf("message %q", msg)
 	}
 }
 
-// Finding 15: a character reference longer than the bound says so.
+// Finding 15: a character reference longer than the bound says so. Since
+// go-fast-core v0.6.3 it is kept as written, as text, and the paragraphs
+// after it are read; with v0.6.2 reading stopped at it.
 func TestLongCharacterReference(t *testing.T) {
 	lowTags(t, 4096)
-	src := `<r><p>a</p><p>&#` + strings.Repeat("0", 10000) + `65;</p></r>`
+	ref := `&#` + strings.Repeat("0", 10000) + `65;`
+	src := `<r><p>a</p><p>` + ref + `</p><p>after</p></r>`
 	doc := extract(t, src, nil)
-	if msg := warned(doc, gofastcore.WarnLimitExceeded); !strings.Contains(msg, "character reference") {
+	if got, want := lines(doc), "paragraph \"a\" (r/p)\nparagraph \""+ref+"\" (r/p)\nparagraph \"after\" (r/p)\n"; got != want {
+		t.Errorf("blocks %s", clip(got))
+	}
+	if msg := warned(doc, gofastcore.WarnLimitExceeded); msg != "bounds of the XML scanner reached: 1 reference longer than the token limit kept as written" {
 		t.Errorf("message %q", msg)
 	}
 }

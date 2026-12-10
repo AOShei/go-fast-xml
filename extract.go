@@ -11,7 +11,6 @@ package gofastxml
 import (
 	"bytes"
 	"context"
-	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -48,10 +47,12 @@ const (
 	MaxDepth = xmlscan.DefaultMaxDepth
 	// MaxAttributes bounds the attributes read from one element.
 	MaxAttributes = xmlscan.DefaultMaxAttrs
-	// MaxTagBytes bounds one tag or processing instruction: reading stops
-	// at a larger one. A larger document type declaration is cut to it
-	// (go-fast-core's xmlscan.Stats.DoctypesCut): what it declares past
-	// the bound is not read, and reading goes on after it.
+	// MaxTagBytes bounds one tag, processing instruction, character
+	// reference or document type declaration. A larger one is cut there
+	// and reading goes on after it (go-fast-core's xmlscan.Stats.TagsCut,
+	// PIsCut, RefsCut and DoctypesCut, said in limit.exceeded): a tag keeps
+	// its name and the attributes the bound holds, a reference is kept as
+	// written, and what a declaration declares past the bound is not read.
 	MaxTagBytes = xmlscan.DefaultMaxTokenBytes
 	// MaxEntityDepth bounds how deeply entity replacements nest.
 	MaxEntityDepth = xmlscan.DefaultMaxEntityDepth
@@ -248,8 +249,7 @@ func (e *Extractor) ExtractFile(ctx context.Context, path string, opts *gofastco
 //   - ErrUnsupported: the input is in an encoding this library does not
 //     read: one it declares, UTF-32 or EBCDIC, or, with none declared and
 //     the bytes not UTF-8, one that could not be recognised.
-//   - ErrLimitExceeded: the input is larger than Limits.MaxInputBytes, or
-//     a tag before any element is larger than MaxTagBytes.
+//   - ErrLimitExceeded: the input is larger than Limits.MaxInputBytes.
 //   - ErrNoPartsSelected: Options.Parts does not select part 1.
 func (e *Extractor) Extract(ctx context.Context, r io.ReaderAt, size int64, opts *gofastcore.Options) (*gofastcore.Document, error) {
 	return e.extract(ctx, r, size, opts, nil)
@@ -405,9 +405,6 @@ func (e *Extractor) extract(ctx context.Context, r io.ReaderAt, size int64, opts
 	settle()
 	rep := &rd.Report
 	if rep.Elements == 0 {
-		if errors.Is(runErr, xmlscan.ErrTokenTooLarge) {
-			return nil, fmt.Errorf("gofastxml: %s before any element was read: %w", tooLarge(runErr), gofastcore.ErrLimitExceeded)
-		}
 		if runErr != nil {
 			return nil, fmt.Errorf("gofastxml: reading the input: %w", runErr)
 		}
@@ -642,14 +639,6 @@ func children(doc *gofastcore.Document, eng *engine.Engine) {
 // tagBytes is MaxTagBytes; tests lower it.
 var tagBytes = MaxTagBytes
 
-// tooLarge says what was larger than MaxTagBytes.
-func tooLarge(err error) string {
-	if errors.Is(err, xmlscan.ErrReferenceTooLarge) {
-		return fmt.Sprintf("a character reference is larger than %d bytes", tagBytes)
-	}
-	return fmt.Sprintf("a tag or processing instruction is larger than %d bytes", tagBytes)
-}
-
 func metadata(doc *gofastcore.Document, rep *xmlread.Report, enc xmlenc.Result, out *generic.Out) {
 	var clean generic.Builder
 	extra := map[string]string{}
@@ -807,8 +796,6 @@ func partWarnings(part *gofastcore.Part, g interface{ Counts() int }, out *gener
 	switch {
 	case out.Stopped, out.Full:
 		limit(gofastcore.TextLimitMessage(fmt.Sprintf("reading stopped with about %d bytes of input left unread", max(size-at, 0))))
-	case errors.Is(runErr, xmlscan.ErrTokenTooLarge):
-		limit(fmt.Sprintf("%s; reading stopped there with about %d bytes of input left unread", tooLarge(runErr), max(size-at, 0)))
 	case runErr != nil:
 		part.Warn(gofastcore.SeverityError, gofastcore.WarnPartFailed, fmt.Sprintf("reading stopped: %v", runErr))
 	}
