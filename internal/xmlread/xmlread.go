@@ -120,8 +120,14 @@ type Report struct {
 	Repairs int
 	// LateDoctypes counts the document type declarations after the root
 	// element has begun or after another, not read: Repairs counts them
-	// too.
-	LateDoctypes int
+	// too. LateSubsets counts those of them with an internal subset
+	// (xmlscan.InternalSubset): a reference to an entity one declares is
+	// counted in Undeclared or Assumed, as one to an entity not declared.
+	LateDoctypes, LateSubsets int
+	// DoctypeCut reports that the declaration read (Doctype) was cut at
+	// the token limit (the scanner's Stats.DoctypesCut): what it declares
+	// past the bound is not read.
+	DoctypeCut bool
 	// CharRefsReplaced counts character references to no character XML
 	// allows (&#0;, a surrogate, a number past U+10FFFF), each read as
 	// U+FFFD: those of the document, and those in the values of the entity
@@ -305,8 +311,13 @@ func (r *Reader) Run(h Handler) error {
 			if r.Report.Doctype != nil || r.Report.Elements > 0 {
 				r.Report.Repairs++ // a second or late declaration is not read
 				r.Report.LateDoctypes++
+				if xmlscan.InternalSubset(s.Text()) {
+					r.Report.LateSubsets++
+				}
 				continue
 			}
+			// The first Doctype token: a cut counted is its own.
+			r.Report.DoctypeCut = s.Stats.DoctypesCut > 0
 			r.Report.Doctype = dtd.Parse(s.Text())
 			r.Report.CharRefsReplaced += r.Report.Doctype.CharRefsReplaced
 			if r.Report.Doctype.HasExternal {

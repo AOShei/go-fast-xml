@@ -97,6 +97,14 @@ const (
 	WarnEntitiesAssumed = "xml.entities_assumed"
 	// WarnEntityUndeclared (warning): references to entities the file
 	// does not declare were kept in the text as written.
+	//
+	// Of both, the message says the file does not declare the entities
+	// only when every declaration it holds was read. Where some were not
+	// (a document type declaration with an internal subset out of place,
+	// passed over; parameter entity references in the internal subset,
+	// not expanded; the declaration's text past the token limit), it says
+	// the declarations read do not declare them and that those not read
+	// may (unreadDeclarations).
 	WarnEntityUndeclared = "xml.entity_undeclared"
 )
 
@@ -712,10 +720,16 @@ func docWarnings(doc *gofastcore.Document, rep *xmlread.Report, enc xmlenc.Resul
 	// once per document): the places read leniently, and those that break
 	// a rule of XML the scanner reads past, kept as written, in core's
 	// words (xmlscan's Malformed.Message).
+	// A document type declaration with an internal subset out of place
+	// is said in core's words (xmlscan.InternalSubsetMessage), once, and
+	// not counted again among the places read leniently.
 	var repaired []string
-	if n := rep.Repairs + stats.EntitiesRecursive; n > 0 {
+	if n := rep.Repairs - rep.LateSubsets + stats.EntitiesRecursive; n > 0 {
 		repaired = append(repaired, fmt.Sprintf("%s where the markup is not well formed read leniently (mismatched or unclosed tags, a stray < or &, attributes without quotes or values, references to an entity inside its own replacement)",
 			plural(n, "place", "places")))
+	}
+	if msg := xmlscan.InternalSubsetMessage(rep.LateSubsets); msg != "" {
+		repaired = append(repaired, msg)
 	}
 	if m := malformed(stats.Malformed, rep, enc); m.Total() > 0 {
 		repaired = append(repaired, m.Message())
@@ -748,14 +762,18 @@ func docWarnings(doc *gofastcore.Document, rep *xmlread.Report, enc xmlenc.Resul
 }
 
 func partWarnings(part *gofastcore.Part, g interface{ Counts() int }, out *generic.Out, rep *xmlread.Report, enc xmlenc.Result, dec *xmlenc.Reader, stats xmlscan.Stats, runErr error, at, size int64) {
+	declare, unread := "the file does not declare", ""
+	if list := unreadDeclarations(rep); list != "" {
+		declare, unread = "the declarations read do not declare", "; declarations not read may declare them ("+list+")"
+	}
 	if rep.Assumed > 0 {
 		part.Warn(gofastcore.SeverityInfo, WarnEntitiesAssumed,
-			fmt.Sprintf("%s to entities the file does not declare read as the HTML 4 character entities of those names; the file's external DTD subset was not loaded",
-				plural(rep.Assumed, "reference", "references")))
+			fmt.Sprintf("%s to entities %s read as the HTML 4 character entities of those names%s; the file's external DTD subset was not loaded",
+				plural(rep.Assumed, "reference", "references"), declare, unread))
 	}
 	if rep.Undeclared > 0 {
 		part.Warn(gofastcore.SeverityWarning, WarnEntityUndeclared,
-			fmt.Sprintf("%s to entities the file does not declare kept in the text as written", plural(rep.Undeclared, "reference", "references")))
+			fmt.Sprintf("%s to entities %s kept in the text as written%s", plural(rep.Undeclared, "reference", "references"), declare, unread))
 	}
 	controls := g.Counts()
 	// One text.unmapped_glyphs for the part, naming each kind (core
@@ -802,6 +820,28 @@ func partWarnings(part *gofastcore.Part, g interface{ Counts() int }, out *gener
 	if len(part.Blocks) == 0 {
 		part.Warn(gofastcore.SeverityInfo, gofastcore.WarnPartNoText, "no text")
 	}
+}
+
+// unreadDeclarations lists the declarations of the file not read, which
+// may declare an entity a reference names that the declarations read do
+// not: document type declarations with an internal subset out of place,
+// passed over (input.repaired says them); references to parameter
+// entities in the internal subset, whose replacement text is not read;
+// the text of the declaration read past the token limit (limit.exceeded
+// says the cut). It is "" when every declaration was read, and the file
+// can be said not to declare the entity.
+func unreadDeclarations(rep *xmlread.Report) string {
+	var list []string
+	if n := rep.LateSubsets; n > 0 {
+		list = append(list, plural(n, "document type declaration", "document type declarations")+" with an internal subset passed over")
+	}
+	if d := rep.Doctype; d != nil && d.ParamRefs > 0 {
+		list = append(list, plural(d.ParamRefs, "parameter entity reference", "parameter entity references")+" in the internal subset not expanded")
+	}
+	if rep.DoctypeCut {
+		list = append(list, "the document type declaration's text past the token limit")
+	}
+	return strings.Join(list, ", ")
 }
 
 // malformed is what the scanner counted that breaks a rule of XML, less
