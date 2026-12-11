@@ -5,7 +5,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"flag"
 	"fmt"
 	"os"
@@ -13,6 +12,8 @@ import (
 	"sort"
 	"strings"
 	"testing"
+
+	"github.com/go-fast-docs/go-fast-core"
 )
 
 // TestOutputDigests guards changes made for speed: it reads every file of
@@ -54,7 +55,7 @@ func TestOutputDigests(t *testing.T) {
 					fmt.Fprintf(h, "error: %v", err)
 				} else {
 					doc.Source.Name = rel
-					if err := json.NewEncoder(h).Encode(doc); err != nil {
+					if _, err := h.Write(digestJSON(t, doc)); err != nil {
 						t.Fatal(err)
 					}
 				}
@@ -70,7 +71,7 @@ func TestOutputDigests(t *testing.T) {
 				fmt.Fprintf(h, "error: %v", err)
 			} else {
 				doc.Source.Name = rel
-				json.NewEncoder(h).Encode(doc)
+				h.Write(digestJSON(t, doc))
 			}
 			if sum := hex.EncodeToString(h.Sum(nil)); sum != got[rel+" auto"] {
 				t.Errorf("%s: ExtractBytes differs from ExtractFile", rel)
@@ -120,6 +121,19 @@ func TestOutputDigests(t *testing.T) {
 		}
 	}
 	t.Logf("%d digests compared, %d differ", len(want), diff)
+}
+
+// digestJSON is the JSON of doc that TestOutputDigests digests: the bytes
+// a json.Encoder with its default settings, built by Go 1.27, wrote up to
+// go-fast-core v0.6.5 (HTML characters escaped, a newline at the end).
+// AppendJSON writes them whatever the order of the model's fields, so
+// digests written then stay valid.
+func digestJSON(t testing.TB, doc *gofastcore.Document) []byte {
+	b, err := doc.AppendJSON(nil, &gofastcore.JSONOptions{EscapeHTML: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return append(b, '\n')
 }
 
 // corpusRoot is GOFAST_CORPUS, or ../.testdata/corpus, or, from a
